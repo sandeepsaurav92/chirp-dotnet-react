@@ -23,3 +23,11 @@ public sealed class ChirpNotFoundException : Exception
     {
     }
 }
+
+/// <summary>Thrown when the user lacks the role for an action. Mapped to HTTP 403 { message }.</summary>
+public sealed class ChirpForbiddenException : Exception
+{
+    public ChirpForbiddenException(string message) : base(message)
+    {
+    }
+}

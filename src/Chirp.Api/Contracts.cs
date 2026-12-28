@@ -17,3 +17,12 @@ public sealed record GoogleLoginRequest(string? IdToken);
 
 /// <summary>Request body for POST /api/posts and POST /api/posts/{id}/reply.</summary>
 public sealed record CreatePostRequest(string? Text);
+
+/// <summary>Request body for POST /api/communities.</summary>
+public sealed record CreateCommunityRequest(string? Name, string? Purpose, string? Category, string? Rules);
+
+/// <summary>Request body for POST /api/communities/{id}/moderators.</summary>
+public sealed record PromoteModeratorRequest(string? Handle);
+
+/// <summary>Request body for POST /api/pages.</summary>
+public sealed record CreatePageRequest(string? Name, string? Handle, string? Category, string? Bio);

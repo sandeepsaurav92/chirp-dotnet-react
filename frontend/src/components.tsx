@@ -64,6 +64,12 @@ export const BellIcon = () => (
 export const UserIcon = () => (
   <svg {...iconProps}><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></svg>
 );
+export const CommunityIcon = () => (
+  <svg {...iconProps}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 5.2a3.5 3.5 0 0 1 0 6.1" /><path d="M17.8 14.2A6.5 6.5 0 0 1 21.5 20" /></svg>
+);
+export const PageIcon = () => (
+  <svg {...iconProps}><path d="M5 21V4" /><path d="M5 4h13l-2.5 4L18 12H5" /></svg>
+);
 export const ReplyIcon = () => (
   <svg {...iconProps}><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z" /></svg>
 );
@@ -152,18 +158,30 @@ export function CharRing({ length }: { length: number }) {
 
 /* ---------- compose box ---------- */
 
+export interface AudienceOption {
+  value: string;
+  label: string;
+}
+
 export function ComposeBox({
   me,
   placeholder,
   submitLabel,
   autoFocus,
   onSubmit,
+  audiences,
+  audience,
+  onAudienceChange,
 }: {
   me: User;
   placeholder: string;
   submitLabel: string;
   autoFocus?: boolean;
   onSubmit: (text: string) => Promise<void>;
+  /** Optional audience selector (Everyone / a joined community). */
+  audiences?: AudienceOption[];
+  audience?: string;
+  onAudienceChange?: (value: string) => void;
 }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -198,6 +216,21 @@ export function ComposeBox({
             if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') void submit();
           }}
         />
+        {audiences && audiences.length > 1 && (
+          <div className="audience-row">
+            <label className="audience-label" htmlFor="audience-select">Post to</label>
+            <select
+              id="audience-select"
+              className="audience-select"
+              value={audience ?? audiences[0].value}
+              onChange={(e) => onAudienceChange?.(e.target.value)}
+            >
+              {audiences.map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
+            </select>
+          </div>
+        )}
         <div className="compose-bar">
           <span className="compose-hint">Ctrl + Enter to post</span>
           <span className="compose-actions">
@@ -220,6 +253,8 @@ export interface PostCardHandlers {
   onReply: (post: Post) => void;
   onOpenProfile: (handle: string) => void;
   onToggleReplies: (post: Post) => void;
+  onOpenCommunity?: (id: string) => void;
+  onOpenPage?: (handle: string) => void;
 }
 
 export function PostCard({
@@ -235,21 +270,36 @@ export function PostCard({
     e.stopPropagation();
     fn();
   };
+  const page = post.page ?? null;
+  const displayName = page ? page.name : post.author.name;
+  const displayHandle = page ? page.handle : post.author.handle;
+  const openAuthor = () => {
+    if (page) handlers.onOpenPage?.(page.handle);
+    else handlers.onOpenProfile(post.author.handle);
+  };
   return (
     <article className="post" onClick={() => handlers.onToggleReplies(post)}>
       <Avatar
-        name={post.author.name}
-        color={post.author.avatarColor}
-        avatarUrl={post.author.avatarUrl}
-        onClick={() => handlers.onOpenProfile(post.author.handle)}
+        name={displayName}
+        color={page ? page.avatarColor : post.author.avatarColor}
+        avatarUrl={page ? null : post.author.avatarUrl}
+        onClick={openAuthor}
       />
       <div className="post-main">
-        <div className="post-head">
-          <button className="post-name" onClick={stop(() => handlers.onOpenProfile(post.author.handle))}>
-            {post.author.name}
+        {post.community && (
+          <button
+            className="post-community-label"
+            onClick={stop(() => handlers.onOpenCommunity?.(post.community!.id))}
+          >
+            <CommunityIcon /> {post.community.name}
           </button>
-          {post.author.verified && <VerifiedBadge />}
-          <span className="muted">@{post.author.handle}</span>
+        )}
+        <div className="post-head">
+          <button className="post-name" onClick={stop(openAuthor)}>
+            {displayName}
+          </button>
+          {(page ? page.verified : post.author.verified) && <VerifiedBadge />}
+          <span className="muted">@{displayHandle}</span>
           <span className="muted">·</span>
           <span className="muted">{timeAgo(post.createdAt)}</span>
         </div>

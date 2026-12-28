@@ -44,7 +44,9 @@ public sealed class PostService : IPostService
     {
         lock (_store.SyncRoot)
         {
+            // Community and page posts live on their own timelines, not the main one.
             return _store.Posts
+                .Where(p => p.CommunityId is null && p.PageId is null)
                 .OrderByDescending(p => p.CreatedAt)
                 .Select(p => ToDto(p, currentUserId))
                 .ToList();
@@ -166,11 +168,13 @@ public sealed class PostService : IPostService
         }
     }
 
-    private PostDto ToDto(PostEntity post, string currentUserId)
+    internal PostDto ToDto(PostEntity post, string currentUserId)
     {
         var author = _store.FindUserById(post.AuthorId)
             ?? throw new ChirpNotFoundException("Post author not found.");
-        return DtoMapper.ToPost(post, author, currentUserId);
+        var community = post.CommunityId is null ? null : _store.FindCommunity(post.CommunityId);
+        var page = post.PageId is null ? null : _store.FindPageById(post.PageId);
+        return DtoMapper.ToPost(post, author, currentUserId, community, page);
     }
 
     private UserEntity RequireUser(string userId) =>

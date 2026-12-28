@@ -1,4 +1,4 @@
-import type { LoginResponse, NotificationItem, Post, Trend, User } from './types';
+import type { Community, LoginResponse, NotificationItem, PageProfile, Post, Trend, User } from './types';
 
 const API_BASE: string = import.meta.env.VITE_API_URL ?? '';
 export const TOKEN_KEY = 'chirp_token';
@@ -97,4 +97,34 @@ export const api = {
   trends: () => request<{ trends: Trend[] }>('/api/trends'),
   suggestions: () => request<{ users: User[] }>('/api/suggestions'),
   notifications: () => request<{ notifications: NotificationItem[] }>('/api/notifications'),
+  communities: (q = '') =>
+    request<{ communities: Community[] }>(`/api/communities${q ? `?q=${encodeURIComponent(q)}` : ''}`),
+  createCommunity: (body: { name: string; purpose: string; category: string; rules: string }) =>
+    post<Community>('/api/communities', body),
+  community: (id: string) =>
+    request<{ community: Community; posts: Post[] }>(`/api/communities/${encodeURIComponent(id)}`),
+  joinCommunity: (id: string) =>
+    post<{ id: string; joinedByMe: boolean; memberCount: number; myRole: Community['myRole'] }>(
+      `/api/communities/${encodeURIComponent(id)}/join`,
+    ),
+  leaveCommunity: (id: string) =>
+    post<{ id: string; joinedByMe: boolean; memberCount: number; myRole: Community['myRole'] }>(
+      `/api/communities/${encodeURIComponent(id)}/leave`,
+    ),
+  communityPost: (id: string, text: string) =>
+    post<Post>(`/api/communities/${encodeURIComponent(id)}/posts`, { text }),
+  promoteModerator: (id: string, handle: string) =>
+    post<Community>(`/api/communities/${encodeURIComponent(id)}/moderators`, { handle }),
+  pages: (q = '') =>
+    request<{ pages: PageProfile[] }>(`/api/pages${q ? `?q=${encodeURIComponent(q)}` : ''}`),
+  createPage: (body: { name: string; handle: string; category: string; bio: string }) =>
+    post<PageProfile>('/api/pages', body),
+  page: (handle: string) =>
+    request<{ page: PageProfile; posts: Post[] }>(`/api/pages/${encodeURIComponent(handle)}`),
+  followPage: (handle: string) =>
+    post<{ handle: string; followedByMe: boolean; followerCount: number }>(
+      `/api/pages/${encodeURIComponent(handle)}/follow`,
+    ),
+  pagePost: (handle: string, text: string) =>
+    post<Post>(`/api/pages/${encodeURIComponent(handle)}/posts`, { text }),
 };

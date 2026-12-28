@@ -24,10 +24,13 @@ public sealed class UserService : IUserService
             var user = _store.FindUserByHandle(handle)
                 ?? throw new ChirpNotFoundException("User not found.");
 
+            // Page posts belong to the page timeline; community posts stay, labelled.
             var posts = _store.Posts
-                .Where(p => p.AuthorId == user.Id)
+                .Where(p => p.AuthorId == user.Id && p.PageId is null)
                 .OrderByDescending(p => p.CreatedAt)
-                .Select(p => DtoMapper.ToPost(p, user, currentUserId))
+                .Select(p => DtoMapper.ToPost(
+                    p, user, currentUserId,
+                    p.CommunityId is null ? null : _store.FindCommunity(p.CommunityId)))
                 .ToList();
 
             var followedByMe = _store.IsFollowing(currentUserId, user.Id);

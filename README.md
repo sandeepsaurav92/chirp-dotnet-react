@@ -17,6 +17,11 @@ backend with JWT authentication and a **React + Vite** frontend.
 ## Features
 
 - Timeline with seeded posts, likes, reposts, and reply threads (280-character limit)
+- Communities: discover/search, create with purpose and rules, join/leave,
+  admin and moderator roles, community timelines, audience selector on the
+  composer (Everyone or a joined community), joined communities pinned in the nav
+- Pages: brand/creator profiles with their own handle, category, followers and
+  timeline; owners and admins post as the page
 - User profiles, follow/unfollow, who-to-follow suggestions
 - Search across users and posts, trending hashtags, notifications
 - JWT auth: demo login, email sign-up (PBKDF2-hashed passwords), Google sign-in
@@ -78,6 +83,19 @@ All endpoints except `/health`, `/api/auth/login`, `/api/auth/register`,
 | GET | `/api/trends` | Trending hashtags |
 | GET | `/api/suggestions` | Who to follow |
 | GET | `/api/notifications` | Notifications |
+| GET | `/api/communities?q=` | Discover/search communities (joined first) |
+| POST | `/api/communities` | Create community `{ name, purpose, category, rules }` (creator = admin) |
+| GET | `/api/communities/{id}` | Community detail + timeline |
+| POST | `/api/communities/{id}/join` / `/leave` | Join or leave a community |
+| GET | `/api/communities/{id}/posts` | Community timeline |
+| POST | `/api/communities/{id}/posts` | Post into a community (members only) |
+| POST | `/api/communities/{id}/moderators` | Promote a member to moderator (admin only) |
+| GET | `/api/pages?q=` | Discover/search brand/creator pages |
+| POST | `/api/pages` | Create page `{ name, handle, category, bio }` (creator = owner) |
+| GET | `/api/pages/{handle}` | Page profile + timeline |
+| POST | `/api/pages/{handle}/follow` | Toggle following a page |
+| GET | `/api/pages/{handle}/posts` | Page timeline |
+| POST | `/api/pages/{handle}/posts` | Post as the page (owner/admins only) |
 
 Swagger UI is available at `/swagger` on the API host.
 

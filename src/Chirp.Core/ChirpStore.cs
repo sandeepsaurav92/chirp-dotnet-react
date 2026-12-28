@@ -13,6 +13,8 @@ public interface IChirpStore
     IReadOnlyList<PostEntity> Posts { get; }
     IReadOnlyList<TrendEntity> Trends { get; }
     IReadOnlyList<NotificationEntity> Notifications { get; }
+    IReadOnlyList<CommunityEntity> Communities { get; }
+    IReadOnlyList<PageEntity> Pages { get; }
 
     UserEntity? FindUserById(string id);
     UserEntity? FindUserByHandle(string handle);
@@ -20,6 +22,11 @@ public interface IChirpStore
     PostEntity? FindPost(string id);
     void AddPost(PostEntity post);
     void AddUser(UserEntity user);
+    CommunityEntity? FindCommunity(string id);
+    PageEntity? FindPageById(string id);
+    PageEntity? FindPageByHandle(string handle);
+    void AddCommunity(CommunityEntity community);
+    void AddPage(PageEntity page);
 
     bool IsFollowing(string followerId, string followeeId);
     void SetFollowing(string followerId, string followeeId, bool following);
@@ -35,6 +42,8 @@ public sealed class InMemoryChirpStore : IChirpStore
     private readonly List<PostEntity> _posts = new();
     private readonly List<TrendEntity> _trends = new();
     private readonly List<NotificationEntity> _notifications = new();
+    private readonly List<CommunityEntity> _communities = new();
+    private readonly List<PageEntity> _pages = new();
     private readonly HashSet<(string FollowerId, string FolloweeId)> _follows = new();
 
     public object SyncRoot { get; } = new();
@@ -42,6 +51,8 @@ public sealed class InMemoryChirpStore : IChirpStore
     public IReadOnlyList<PostEntity> Posts => _posts;
     public IReadOnlyList<TrendEntity> Trends => _trends;
     public IReadOnlyList<NotificationEntity> Notifications => _notifications;
+    public IReadOnlyList<CommunityEntity> Communities => _communities;
+    public IReadOnlyList<PageEntity> Pages => _pages;
 
     public InMemoryChirpStore()
     {
@@ -68,6 +79,23 @@ public sealed class InMemoryChirpStore : IChirpStore
     public void AddPost(PostEntity post) => _posts.Add(post);
 
     public void AddUser(UserEntity user) => _users.Add(user);
+
+    public CommunityEntity? FindCommunity(string id) =>
+        _communities.FirstOrDefault(c => string.Equals(c.Id, id, StringComparison.Ordinal));
+
+    public PageEntity? FindPageById(string id) =>
+        _pages.FirstOrDefault(pg => string.Equals(pg.Id, id, StringComparison.Ordinal));
+
+    public PageEntity? FindPageByHandle(string handle)
+    {
+        var normalized = NormalizeHandle(handle);
+        return _pages.FirstOrDefault(pg =>
+            string.Equals(pg.Handle, normalized, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public void AddCommunity(CommunityEntity community) => _communities.Add(community);
+
+    public void AddPage(PageEntity page) => _pages.Add(page);
 
     public bool IsFollowing(string followerId, string followeeId) =>
         _follows.Contains((followerId, followeeId));
@@ -285,6 +313,150 @@ public sealed class InMemoryChirpStore : IChirpStore
                 Text = "Marcus Webb mentioned you: \"@sandeepsaurav92 this journaling approach is exactly right.\"",
                 CreatedAt = now.AddHours(-26),
             },
+        });
+
+
+        // Communities: topic spaces with purpose, rules and roles. The demo user
+        // is a member of two of them, so they show up pinned in the sidebar.
+        CommunityEntity Community(
+            string id, string name, string purpose, string rules, string category,
+            string color, string ownerHandle, int memberBase, string[] memberHandles,
+            string[] moderatorHandles)
+        {
+            var community = new CommunityEntity
+            {
+                Id = id, Name = name, Purpose = purpose, Rules = rules, Category = category,
+                AvatarColor = color, OwnerId = IdOf(ownerHandle),
+                CreatedAt = now.AddDays(-90), MemberCountBase = memberBase,
+            };
+            community.MemberIds.Add(IdOf(ownerHandle));
+            foreach (var handle in memberHandles) community.MemberIds.Add(IdOf(handle));
+            foreach (var handle in moderatorHandles) community.ModeratorIds.Add(IdOf(handle));
+            return community;
+        }
+
+        _communities.AddRange(new[]
+        {
+            Community("community-1", "DotNet Developers",
+                "C#, ASP.NET Core, EF Core and Azure: patterns, performance tips and career talk for .NET developers.",
+                "Be kind. No spam or job-board dumps. Share code, not screenshots of code.",
+                "Technology", "#512bd4", "ananyacodes", 18400,
+                new[] { "sandeepsaurav92", "mayacodes", "tombeckerdev" },
+                new[] { "mayacodes" }),
+            Community("community-2", "Intraday Traders India",
+                "Paper-trading journals, risk management and scanner ideas for Indian markets. Learning first, tips never.",
+                "No buy/sell tips. No profit screenshots without a journal. This is not financial advice.",
+                "Finance", "#00ba7c", "marcustrades", 32750,
+                new[] { "sandeepsaurav92", "alexbuilds" },
+                Array.Empty<string>()),
+            Community("community-3", "Bengaluru Tech",
+                "Meetups, hiring, startups and tech life in Bengaluru.",
+                "Keep it local and friendly. Event posts must include date and area.",
+                "Local", "#f45d22", "alexbuilds", 9120,
+                new[] { "lenafrontend", "sarahships" },
+                new[] { "sarahships" }),
+            Community("community-4", "AI Builders",
+                "Building products with LLMs: RAG, agents, evals and the unglamorous plumbing that makes them work.",
+                "Show your evals. No hype without a demo or numbers.",
+                "Technology", "#e0245e", "mayacodes", 22140,
+                new[] { "ananyacodes", "davidosei", "sarahships" },
+                Array.Empty<string>()),
+        });
+
+        // Brand/creator pages: public profiles with their own handle and timeline.
+        // The demo user owns one page, so posting as a page works out of the box.
+        PageEntity Page(
+            string id, string name, string handle, string category, string bio,
+            string color, string ownerHandle, bool verified, int followerBase,
+            string[] followerHandles, string[] adminHandles)
+        {
+            var page = new PageEntity
+            {
+                Id = id, Name = name, Handle = handle, Category = category, Bio = bio,
+                AvatarColor = color, OwnerId = IdOf(ownerHandle), Verified = verified,
+                CreatedAt = now.AddDays(-180), FollowerCountBase = followerBase,
+            };
+            foreach (var follower in followerHandles) page.FollowerIds.Add(IdOf(follower));
+            foreach (var admin in adminHandles) page.AdminIds.Add(IdOf(admin));
+            return page;
+        }
+
+        _pages.AddRange(new[]
+        {
+            Page("page-1", "Sandeep Builds", "sandeepbuilds", "Creator",
+                "Building in public: .NET, React and AI side projects, one shipped feature at a time.",
+                "#1d9bf0", "sandeepsaurav92", true, 4210,
+                new[] { "mayacodes", "alexbuilds" }, Array.Empty<string>()),
+            Page("page-2", "DotNet Daily", "dotnetdaily", "Media",
+                "One practical .NET tip every morning. ASP.NET Core, EF Core, Azure and performance.",
+                "#512bd4", "ananyacodes", true, 86400,
+                new[] { "sandeepsaurav92", "mayacodes", "tombeckerdev" },
+                new[] { "mayacodes" }),
+            Page("page-3", "Paper Trade Journal", "papertradejournal", "Finance creator",
+                "Daily paper-trading journal: entries, exits, mistakes and lessons. Education only, not advice.",
+                "#00ba7c", "marcustrades", false, 15320,
+                new[] { "sandeepsaurav92" }, Array.Empty<string>()),
+            Page("page-4", "Frontend Weekly", "frontendweekly", "Media",
+                "React, CSS and design systems: the best frontend reads and demos of the week.",
+                "#e1306c", "lenafrontend", true, 42980,
+                new[] { "sarahships", "alexbuilds" }, new[] { "sarahships" }),
+        });
+
+        PostEntity CommunityPost(
+            string id, string communityId, string handle, string text,
+            double minutesAgo, int likes, int reposts, int replies) => new()
+            {
+                Id = id, AuthorId = IdOf(handle), Text = text,
+                CreatedAt = now.AddMinutes(-minutesAgo),
+                Likes = likes, Reposts = reposts, Replies = replies,
+                CommunityId = communityId,
+            };
+
+        PostEntity PagePost(
+            string id, string pageId, string handle, string text,
+            double minutesAgo, int likes, int reposts, int replies) => new()
+            {
+                Id = id, AuthorId = IdOf(handle), Text = text,
+                CreatedAt = now.AddMinutes(-minutesAgo),
+                Likes = likes, Reposts = reposts, Replies = replies,
+                PageId = pageId,
+            };
+
+        _posts.AddRange(new[]
+        {
+            CommunityPost("cpost-1", "community-1", "ananyacodes",
+                "Weekly thread: what is one EF Core query you optimised recently, and what did the numbers look like before and after?",
+                45, 312, 28, 74),
+            CommunityPost("cpost-2", "community-1", "sandeepsaurav92",
+                "Moved my API to minimal APIs for the small endpoints and kept controllers for the big ones. Honestly the mix reads better than either alone.",
+                190, 148, 11, 19),
+            CommunityPost("cpost-3", "community-2", "marcustrades",
+                "Journal rule for this week: no trade without a written exit. Paper only until the journal shows 50 disciplined trades.",
+                80, 264, 19, 41),
+            CommunityPost("cpost-4", "community-2", "sandeepsaurav92",
+                "Backtested my first-candle scanner again. Win rate alone lied; after costs it needs position sizing to survive. Journal updated.",
+                300, 97, 6, 23),
+            CommunityPost("cpost-5", "community-3", "alexbuilds",
+                "Bengaluru builders: small meetup this Saturday near Indiranagar. Bring one thing you shipped this month, demos over slides.",
+                150, 186, 24, 37),
+            CommunityPost("cpost-6", "community-4", "mayacodes",
+                "Our RAG eval set caught a regression that vibes never would. 200 labelled questions, run on every prompt change. Boring and priceless.",
+                65, 428, 51, 62),
+            PagePost("ppost-1", "page-1", "sandeepsaurav92",
+                "New on the channel: I added Communities and Pages to Chirp, my social app built with ASP.NET Core and React. Roles, feeds and all.",
+                25, 176, 14, 21),
+            PagePost("ppost-2", "page-1", "sandeepsaurav92",
+                "Build log: JWT auth, Google sign-in, welcome email, and now community timelines. Small features, shipped weekly.",
+                1440, 231, 18, 26),
+            PagePost("ppost-3", "page-2", "ananyacodes",
+                "Tip of the day: AsNoTracking plus projection to DTOs. Let the database do the shaping, not your memory.",
+                55, 914, 132, 48),
+            PagePost("ppost-4", "page-3", "marcustrades",
+                "Day 20 of the paper journal: two trades, both planned, both small. Boring is the strategy working.",
+                210, 342, 27, 39),
+            PagePost("ppost-5", "page-4", "lenafrontend",
+                "This week: container queries in production, a design-token cleanup that deleted 900 lines, and one very good CSS talk.",
+                420, 587, 74, 33),
         });
 
         // The demo user already follows three accounts, so suggestions exclude them.

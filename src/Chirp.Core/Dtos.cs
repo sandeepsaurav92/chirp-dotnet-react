@@ -11,6 +11,12 @@ public sealed record AuthorDto(
     string? AvatarUrl,
     bool Verified);
 
+/// <summary>Community label shown on posts that belong to a community timeline.</summary>
+public sealed record PostCommunityDto(string Id, string Name);
+
+/// <summary>Page label shown on posts published as a brand/creator page.</summary>
+public sealed record PostPageDto(string Id, string Name, string Handle, string AvatarColor, bool Verified);
+
 public sealed record PostDto(
     string Id,
     AuthorDto Author,
@@ -21,7 +27,9 @@ public sealed record PostDto(
     int Replies,
     bool LikedByMe,
     bool RepostedByMe,
-    string? ReplyToId);
+    string? ReplyToId,
+    PostCommunityDto? Community = null,
+    PostPageDto? Page = null);
 
 /// <summary>The user object returned by POST /api/auth/login.</summary>
 public sealed record LoginUserDto(
@@ -76,3 +84,42 @@ public sealed record NotificationDto(
     string Text,
     DateTimeOffset CreatedAt,
     NotificationActorDto Actor);
+
+/// <summary>Community summary/detail. MyRole is "admin", "moderator", "member" or null.</summary>
+public sealed record CommunityDto(
+    string Id,
+    string Name,
+    string Purpose,
+    string Rules,
+    string Category,
+    string AvatarColor,
+    AuthorDto Owner,
+    int MemberCount,
+    int PostCount,
+    bool JoinedByMe,
+    string? MyRole,
+    DateTimeOffset CreatedAt);
+
+public sealed record CommunityDetailDto(CommunityDto Community, IReadOnlyList<PostDto> Posts);
+
+public sealed record CommunityMembershipDto(string Id, bool JoinedByMe, int MemberCount, string? MyRole);
+
+/// <summary>Brand/creator page summary/detail. MyRole is "owner", "admin" or null.</summary>
+public sealed record PageDto(
+    string Id,
+    string Name,
+    string Handle,
+    string Category,
+    string Bio,
+    string AvatarColor,
+    bool Verified,
+    AuthorDto Owner,
+    int FollowerCount,
+    int PostCount,
+    bool FollowedByMe,
+    string? MyRole,
+    DateTimeOffset CreatedAt);
+
+public sealed record PageDetailDto(PageDto Page, IReadOnlyList<PostDto> Posts);
+
+public sealed record PageFollowDto(string Handle, bool FollowedByMe, int FollowerCount);

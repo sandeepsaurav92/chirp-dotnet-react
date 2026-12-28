@@ -28,6 +28,8 @@ builder.Services.AddSingleton<IEmailService, SmtpEmailService>();
 builder.Services.AddSingleton<IPostService, PostService>();
 builder.Services.AddSingleton<IUserService, UserService>();
 builder.Services.AddSingleton<IDiscoveryService, DiscoveryService>();
+builder.Services.AddSingleton<ICommunityService, CommunityService>();
+builder.Services.AddSingleton<IPageService, PageService>();
 builder.Services.AddSingleton(new JwtTokenService(signingKeyBytes));
 builder.Services.AddHttpClient<GoogleTokenVerifier>();
 
@@ -140,6 +142,10 @@ app.Use(async (context, next) =>
     catch (ChirpNotFoundException ex)
     {
         await WriteError(context, StatusCodes.Status404NotFound, ex.Message);
+    }
+    catch (ChirpForbiddenException ex)
+    {
+        await WriteError(context, StatusCodes.Status403Forbidden, ex.Message);
     }
     catch (Exception) when (!context.Response.HasStarted)
     {

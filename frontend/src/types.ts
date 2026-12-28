@@ -27,6 +27,41 @@ export interface Post {
   likedByMe: boolean;
   repostedByMe: boolean;
   replyToId?: number | string | null;
+  community?: { id: string; name: string } | null;
+  page?: {
+    id: string; name: string; handle: string; avatarColor: string; verified?: boolean;
+  } | null;
+}
+
+export interface Community {
+  id: string;
+  name: string;
+  purpose: string;
+  rules: string;
+  category: string;
+  avatarColor: string;
+  owner: Author;
+  memberCount: number;
+  postCount: number;
+  joinedByMe: boolean;
+  myRole?: 'admin' | 'moderator' | 'member' | null;
+  createdAt: string;
+}
+
+export interface PageProfile {
+  id: string;
+  name: string;
+  handle: string;
+  category: string;
+  bio: string;
+  avatarColor: string;
+  verified?: boolean;
+  owner: Author;
+  followerCount: number;
+  postCount: number;
+  followedByMe: boolean;
+  myRole?: 'owner' | 'admin' | null;
+  createdAt: string;
 }
 
 export interface Trend {

@@ -1,18 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError, clearSession, getToken, setUnauthorizedHandler, TOKEN_KEY, USER_KEY } from './api';
 import LoginPage from './LoginPage';
-import type { NotificationItem, Post, Trend, User } from './types';
+import type { Community, NotificationItem, PageProfile, Post, Trend, User } from './types';
 import {
-  Avatar, BellIcon, BirdMark, ComposeBox, EmptyState, FollowButton, formatCount,
-  HomeIcon, PostCard, SearchIcon, Spinner, timeAgo, UserIcon, UserRow, VerifiedBadge,
+  Avatar, BellIcon, BirdMark, CommunityIcon, ComposeBox, EmptyState, FollowButton, formatCount,
+  HomeIcon, PageIcon, PostCard, SearchIcon, Spinner, timeAgo, UserIcon, UserRow, VerifiedBadge,
   type PostCardHandlers,
 } from './components';
+import {
+  CommunityCard, CreateCommunityForm, CreatePageForm, PageCard, RoleBadge,
+} from './CommunitiesPages';
 
 type View =
   | { name: 'home' }
   | { name: 'explore' }
   | { name: 'notifications' }
-  | { name: 'profile'; handle: string };
+  | { name: 'profile'; handle: string }
+  | { name: 'communities' }
+  | { name: 'community'; id: string }
+  | { name: 'pages' }
+  | { name: 'page'; handle: string };
 
 function loadStoredUser(): User | null {
   try {
@@ -52,6 +59,24 @@ export default function App() {
   const [expandedReplies, setExpandedReplies] = useState<Record<string, Post[]>>({});
   const [repliesLoading, setRepliesLoading] = useState<string | null>(null);
   const [followBusy, setFollowBusy] = useState<string | null>(null);
+
+  const [communities, setCommunities] = useState<Community[]>([]);
+  const [communitiesLoading, setCommunitiesLoading] = useState(false);
+  const [communityQuery, setCommunityQuery] = useState('');
+  const [activeCommunity, setActiveCommunity] = useState<Community | null>(null);
+  const [communityPosts, setCommunityPosts] = useState<Post[]>([]);
+  const [communityLoading, setCommunityLoading] = useState(false);
+  const [communityBusy, setCommunityBusy] = useState<string | null>(null);
+  const [moderatorHandle, setModeratorHandle] = useState('');
+  const [audience, setAudience] = useState('everyone');
+
+  const [pages, setPages] = useState<PageProfile[]>([]);
+  const [pagesLoading, setPagesLoading] = useState(false);
+  const [pageQuery, setPageQuery] = useState('');
+  const [activePage, setActivePage] = useState<PageProfile | null>(null);
+  const [pagePosts, setPagePosts] = useState<Post[]>([]);
+  const [pageLoading, setPageLoading] = useState(false);
+  const [pageBusy, setPageBusy] = useState<string | null>(null);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
 
   const reportError = useCallback((err: unknown) => {
@@ -99,12 +124,37 @@ export default function App() {
     }
   }, [reportError]);
 
+  const loadCommunities = useCallback(async (q = '') => {
+    setCommunitiesLoading(true);
+    try {
+      const { communities: list } = await api.communities(q);
+      setCommunities(list);
+    } catch (err) {
+      reportError(err);
+    } finally {
+      setCommunitiesLoading(false);
+    }
+  }, [reportError]);
+
+  const loadPages = useCallback(async (q = '') => {
+    setPagesLoading(true);
+    try {
+      const { pages: list } = await api.pages(q);
+      setPages(list);
+    } catch (err) {
+      reportError(err);
+    } finally {
+      setPagesLoading(false);
+    }
+  }, [reportError]);
+
   useEffect(() => {
     if (me) {
       void loadTimeline();
       void loadSidebar();
+      void loadCommunities();
     }
-  }, [me, loadTimeline, loadSidebar]);
+  }, [me, loadTimeline, loadSidebar, loadCommunities]);
 
   const runSearch = useCallback(
     async (q: string) => {
@@ -164,6 +214,90 @@ export default function App() {
     }
   }, [reportError]);
 
+  const openCommunity = useCallback(
+    async (id: string) => {
+      setView({ name: 'community', id });
+      setCommunityLoading(true);
+      setActiveCommunity(null);
+      setCommunityPosts([]);
+      try {
+        const result = await api.community(id);
+        setActiveCommunity(result.community);
+        setCommunityPosts(result.posts);
+        setCommunities((list) =>
+          list.map((c) => (c.id === result.community.id ? result.community : c)));
+      } catch (err) {
+        reportError(err);
+      } finally {
+        setCommunityLoading(false);
+      }
+    },
+    [reportError],
+  );
+
+  const toggleJoinCommunity = useCallback(
+    async (community: Community) => {
+      setCommunityBusy(community.id);
+      try {
+        const result = community.joinedByMe
+          ? await api.leaveCommunity(community.id)
+          : await api.joinCommunity(community.id);
+        const apply = (c: Community): Community =>
+          c.id === result.id
+            ? { ...c, joinedByMe: result.joinedByMe, memberCount: result.memberCount, myRole: result.myRole }
+            : c;
+        setCommunities((list) => list.map(apply));
+        setActiveCommunity((c) => (c ? apply(c) : c));
+        if (!result.joinedByMe && audience === community.id) setAudience('everyone');
+      } catch (err) {
+        reportError(err);
+      } finally {
+        setCommunityBusy(null);
+      }
+    },
+    [audience, reportError],
+  );
+
+  const openPage = useCallback(
+    async (handle: string) => {
+      setView({ name: 'page', handle });
+      setPageLoading(true);
+      setActivePage(null);
+      setPagePosts([]);
+      try {
+        const result = await api.page(handle);
+        setActivePage(result.page);
+        setPagePosts(result.posts);
+        setPages((list) => list.map((pg) => (pg.handle === result.page.handle ? result.page : pg)));
+      } catch (err) {
+        reportError(err);
+      } finally {
+        setPageLoading(false);
+      }
+    },
+    [reportError],
+  );
+
+  const toggleFollowPage = useCallback(
+    async (page: PageProfile) => {
+      setPageBusy(page.handle);
+      try {
+        const result = await api.followPage(page.handle);
+        const apply = (pg: PageProfile): PageProfile =>
+          pg.handle === result.handle
+            ? { ...pg, followedByMe: result.followedByMe, followerCount: result.followerCount }
+            : pg;
+        setPages((list) => list.map(apply));
+        setActivePage((pg) => (pg ? apply(pg) : pg));
+      } catch (err) {
+        reportError(err);
+      } finally {
+        setPageBusy(null);
+      }
+    },
+    [reportError],
+  );
+
   /* ----- post mutations (shared across every list on screen) ----- */
 
   const replacePost = useCallback((updated: Post) => {
@@ -171,6 +305,8 @@ export default function App() {
     setTimeline(swap);
     setProfilePosts(swap);
     setSearchPosts(swap);
+    setCommunityPosts(swap);
+    setPagePosts(swap);
     setExpandedReplies((prev) => {
       const next: Record<string, Post[]> = {};
       for (const [key, list] of Object.entries(prev)) next[key] = swap(list);
@@ -245,6 +381,8 @@ export default function App() {
     onReply: (post) => setReplyTarget(post),
     onOpenProfile: (handle) => void openProfile(handle),
     onToggleReplies: (post) => void toggleReplies(post),
+    onOpenCommunity: (id) => void openCommunity(id),
+    onOpenPage: (handle) => void openPage(handle),
   };
 
   /* ----- follow / unfollow (who-to-follow, profile, search) ----- */
@@ -326,11 +464,36 @@ export default function App() {
               onClick={() => void openNotifications()}
             />
             <NavItem
+              icon={<CommunityIcon />} label="Communities"
+              active={view.name === 'communities' || view.name === 'community'}
+              onClick={() => { setView({ name: 'communities' }); void loadCommunities(communityQuery); }}
+            />
+            <NavItem
+              icon={<PageIcon />} label="Pages"
+              active={view.name === 'pages' || view.name === 'page'}
+              onClick={() => { setView({ name: 'pages' }); void loadPages(pageQuery); }}
+            />
+            <NavItem
               icon={<UserIcon />} label="Profile"
               active={view.name === 'profile' && view.handle === me.handle}
               onClick={() => void openProfile(me.handle)}
             />
           </nav>
+          {communities.some((c) => c.joinedByMe) && (
+            <div className="pinned-communities">
+              <div className="pinned-title">Your communities</div>
+              {communities.filter((c) => c.joinedByMe).map((c) => (
+                <button
+                  key={c.id}
+                  className={`pinned-item${view.name === 'community' && view.id === c.id ? ' active' : ''}`}
+                  onClick={() => void openCommunity(c.id)}
+                >
+                  <span className="pinned-dot" style={{ background: c.avatarColor }} />
+                  <span className="pinned-name">{c.name}</span>
+                </button>
+              ))}
+            </div>
+          )}
           <button
             className="btn-post"
             onClick={() => {
@@ -411,10 +574,23 @@ export default function App() {
               me={me}
               placeholder="What is happening?!"
               submitLabel="Post"
+              audiences={[
+                { value: 'everyone', label: 'Everyone' },
+                ...communities
+                  .filter((c) => c.joinedByMe)
+                  .map((c) => ({ value: c.id, label: c.name })),
+              ]}
+              audience={audience}
+              onAudienceChange={setAudience}
               onSubmit={async (text) => {
                 try {
-                  const created = await api.createPost(text);
-                  setTimeline((list) => [created, ...list]);
+                  if (audience === 'everyone') {
+                    const created = await api.createPost(text);
+                    setTimeline((list) => [created, ...list]);
+                  } else {
+                    await api.communityPost(audience, text);
+                    await openCommunity(audience);
+                  }
                 } catch (err) {
                   reportError(err);
                   throw err;
@@ -493,6 +669,313 @@ export default function App() {
                   </div>
                 </div>
               ))
+            )}
+          </>
+        )}
+
+
+        {view.name === 'communities' && (
+          <>
+            <div className="page-head"><h1>Communities</h1></div>
+            <div className="entity-search">
+              <form
+                className="search-box"
+                onSubmit={(e) => { e.preventDefault(); void loadCommunities(communityQuery); }}
+              >
+                <SearchIcon />
+                <input
+                  value={communityQuery}
+                  placeholder="Search communities"
+                  aria-label="Search communities"
+                  onChange={(e) => {
+                    setCommunityQuery(e.target.value);
+                    void loadCommunities(e.target.value);
+                  }}
+                />
+              </form>
+            </div>
+            <CreateCommunityForm
+              onCreate={async (body) => {
+                try {
+                  const created = await api.createCommunity(body);
+                  setCommunities((list) => [created, ...list]);
+                  await openCommunity(created.id);
+                } catch (err) {
+                  reportError(err);
+                  throw err;
+                }
+              }}
+            />
+            <h2 className="section-title">Discover communities</h2>
+            {communitiesLoading ? (
+              <Spinner label="Loading communities..." />
+            ) : communities.length === 0 ? (
+              <EmptyState title="No communities found" body="Try another search, or create the first one above." />
+            ) : (
+              communities.map((community) => (
+                <CommunityCard
+                  key={community.id} community={community}
+                  busy={communityBusy === community.id}
+                  onOpen={(id) => void openCommunity(id)}
+                  onToggleJoin={(c) => void toggleJoinCommunity(c)}
+                />
+              ))
+            )}
+          </>
+        )}
+
+        {view.name === 'community' && (
+          <>
+            <div className="page-head">
+              <button className="btn-back" onClick={() => setView({ name: 'communities' })} aria-label="Back">←</button>
+              <div>
+                <h1>{activeCommunity?.name ?? 'Community'}</h1>
+                {activeCommunity && (
+                  <span className="muted">{formatCount(activeCommunity.memberCount)} members</span>
+                )}
+              </div>
+            </div>
+            {communityLoading ? (
+              <Spinner label="Loading community..." />
+            ) : !activeCommunity ? (
+              <EmptyState title="Community unavailable" body="We could not load this community. Check the error above and try again." />
+            ) : (
+              <>
+                <div
+                  className="profile-banner"
+                  style={{ background: `linear-gradient(120deg, ${activeCommunity.avatarColor}, #1d9bf0 60%, #7856ff)` }}
+                />
+                <div className="profile-head">
+                  <span className="profile-avatar">
+                    <span
+                      className="entity-avatar entity-avatar-large"
+                      style={{ background: `linear-gradient(135deg, ${activeCommunity.avatarColor}, #1d9bf0)` }}
+                    >
+                      <CommunityIcon />
+                    </span>
+                  </span>
+                  {activeCommunity.myRole !== 'admin' && (
+                    <button
+                      className={`btn-follow${activeCommunity.joinedByMe ? ' following' : ''}`}
+                      disabled={communityBusy === activeCommunity.id}
+                      onClick={() => void toggleJoinCommunity(activeCommunity)}
+                    >
+                      {communityBusy === activeCommunity.id
+                        ? '...'
+                        : activeCommunity.joinedByMe ? 'Joined' : 'Join'}
+                    </button>
+                  )}
+                </div>
+                <div className="profile-info">
+                  <h2>{activeCommunity.name} <RoleBadge role={activeCommunity.myRole} /></h2>
+                  <div className="muted">
+                    {activeCommunity.category} · {formatCount(activeCommunity.memberCount)} members ·{' '}
+                    {formatCount(activeCommunity.postCount)} posts
+                  </div>
+                  <p className="profile-bio">{activeCommunity.purpose}</p>
+                  <div className="rules-box">
+                    <strong>Community rules</strong>
+                    <p className="muted">{activeCommunity.rules}</p>
+                  </div>
+                  <div className="muted">
+                    Admin{' '}
+                    <button className="post-name" onClick={() => void openProfile(activeCommunity.owner.handle)}>
+                      {activeCommunity.owner.name}
+                    </button>{' '}
+                    @{activeCommunity.owner.handle}
+                  </div>
+                </div>
+                {activeCommunity.myRole === 'admin' && (
+                  <form
+                    className="moderator-form"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const handle = moderatorHandle.trim().replace(/^@/, '');
+                      if (!handle) return;
+                      void (async () => {
+                        try {
+                          const updated = await api.promoteModerator(activeCommunity.id, handle);
+                          setActiveCommunity(updated);
+                          setModeratorHandle('');
+                        } catch (err) {
+                          reportError(err);
+                        }
+                      })();
+                    }}
+                  >
+                    <label>
+                      Add moderator (member handle)
+                      <span className="input-wrap">
+                        <span className="input-prefix">@</span>
+                        <input
+                          value={moderatorHandle}
+                          placeholder="handle"
+                          onChange={(e) => setModeratorHandle(e.target.value)}
+                        />
+                      </span>
+                    </label>
+                    <button className="btn-primary" disabled={!moderatorHandle.trim()}>Promote</button>
+                  </form>
+                )}
+                {activeCommunity.joinedByMe ? (
+                  <ComposeBox
+                    me={me}
+                    placeholder={`Post to ${activeCommunity.name}`}
+                    submitLabel="Post"
+                    onSubmit={async (text) => {
+                      try {
+                        const created = await api.communityPost(activeCommunity.id, text);
+                        setCommunityPosts((list) => [created, ...list]);
+                      } catch (err) {
+                        reportError(err);
+                        throw err;
+                      }
+                    }}
+                  />
+                ) : (
+                  <EmptyState
+                    title="Join to post"
+                    body="Anyone can read this community timeline. Join to post and take part."
+                  />
+                )}
+                {communityPosts.length === 0 ? (
+                  <EmptyState title="No posts yet" body="The first community post will show up here." />
+                ) : (
+                  communityPosts.map(renderPostWithReplies)
+                )}
+              </>
+            )}
+          </>
+        )}
+
+        {view.name === 'pages' && (
+          <>
+            <div className="page-head"><h1>Pages</h1></div>
+            <div className="entity-search">
+              <form
+                className="search-box"
+                onSubmit={(e) => { e.preventDefault(); void loadPages(pageQuery); }}
+              >
+                <SearchIcon />
+                <input
+                  value={pageQuery}
+                  placeholder="Search pages"
+                  aria-label="Search pages"
+                  onChange={(e) => {
+                    setPageQuery(e.target.value);
+                    void loadPages(e.target.value);
+                  }}
+                />
+              </form>
+            </div>
+            <CreatePageForm
+              onCreate={async (body) => {
+                try {
+                  const created = await api.createPage(body);
+                  setPages((list) => [created, ...list]);
+                  await openPage(created.handle);
+                } catch (err) {
+                  reportError(err);
+                  throw err;
+                }
+              }}
+            />
+            <h2 className="section-title">Discover pages</h2>
+            {pagesLoading ? (
+              <Spinner label="Loading pages..." />
+            ) : pages.length === 0 ? (
+              <EmptyState title="No pages found" body="Try another search, or create the first one above." />
+            ) : (
+              pages.map((page) => (
+                <PageCard
+                  key={page.id} page={page} isMine={page.myRole === 'owner'}
+                  busy={pageBusy === page.handle}
+                  onOpen={(handle) => void openPage(handle)}
+                  onToggleFollow={(pg) => void toggleFollowPage(pg)}
+                />
+              ))
+            )}
+          </>
+        )}
+
+        {view.name === 'page' && (
+          <>
+            <div className="page-head">
+              <button className="btn-back" onClick={() => setView({ name: 'pages' })} aria-label="Back">←</button>
+              <div>
+                <h1>{activePage?.name ?? view.handle}</h1>
+                {activePage && <span className="muted">{activePage.postCount} posts</span>}
+              </div>
+            </div>
+            {pageLoading ? (
+              <Spinner label="Loading page..." />
+            ) : !activePage ? (
+              <EmptyState title="Page unavailable" body="We could not load this page. Check the error above and try again." />
+            ) : (
+              <>
+                <div
+                  className="profile-banner"
+                  style={{ background: `linear-gradient(120deg, ${activePage.avatarColor}, #1d9bf0 60%, #7856ff)` }}
+                />
+                <div className="profile-head">
+                  <span className="profile-avatar">
+                    <Avatar name={activePage.name} color={activePage.avatarColor} size={96} />
+                  </span>
+                  {activePage.myRole !== 'owner' && (
+                    <button
+                      className={`btn-follow${activePage.followedByMe ? ' following' : ''}`}
+                      disabled={pageBusy === activePage.handle}
+                      onClick={() => void toggleFollowPage(activePage)}
+                    >
+                      {pageBusy === activePage.handle
+                        ? '...'
+                        : activePage.followedByMe ? 'Following' : 'Follow'}
+                    </button>
+                  )}
+                </div>
+                <div className="profile-info">
+                  <h2>
+                    {activePage.name} {activePage.verified && <VerifiedBadge />}{' '}
+                    <RoleBadge role={activePage.myRole} />
+                  </h2>
+                  <div className="muted">@{activePage.handle} · {activePage.category}</div>
+                  {activePage.bio && <p className="profile-bio">{activePage.bio}</p>}
+                  <div className="profile-stats">
+                    <span>
+                      <strong>{formatCount(activePage.followerCount)}</strong>{' '}
+                      <span className="muted">Followers</span>
+                    </span>
+                    <span className="muted">
+                      Owner{' '}
+                      <button className="post-name" onClick={() => void openProfile(activePage.owner.handle)}>
+                        {activePage.owner.name}
+                      </button>
+                    </span>
+                  </div>
+                </div>
+                {(activePage.myRole === 'owner' || activePage.myRole === 'admin') && (
+                  <ComposeBox
+                    me={me}
+                    placeholder={`Post as ${activePage.name}`}
+                    submitLabel="Post"
+                    onSubmit={async (text) => {
+                      try {
+                        const created = await api.pagePost(activePage.handle, text);
+                        setPagePosts((list) => [created, ...list]);
+                      } catch (err) {
+                        reportError(err);
+                        throw err;
+                      }
+                    }}
+                  />
+                )}
+                <h2 className="section-title">Posts</h2>
+                {pagePosts.length === 0 ? (
+                  <EmptyState title="No posts yet" body="When this page posts, it will show up here." />
+                ) : (
+                  pagePosts.map(renderPostWithReplies)
+                )}
+              </>
             )}
           </>
         )}
