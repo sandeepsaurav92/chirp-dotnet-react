@@ -282,7 +282,7 @@ export function PostCard({
       <Avatar
         name={displayName}
         color={page ? page.avatarColor : post.author.avatarColor}
-        avatarUrl={page ? null : post.author.avatarUrl}
+        avatarUrl={page ? (page.handle === 'sandeepbuilds' ? `${import.meta.env.BASE_URL}sandeep-avatar.jpg` : null) : post.author.avatarUrl}
         onClick={openAuthor}
       />
       <div className="post-main">

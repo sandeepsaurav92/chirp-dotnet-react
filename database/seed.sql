@@ -23,19 +23,19 @@ SET NOCOUNT ON;
 GO
 
 /* ------------------------------------------------------------------ Users */
-INSERT INTO dbo.Users (Id, Name, Handle, Email, PasswordHash, AvatarColor, Bio, Verified, JoinedAt, Followers, Following)
-SELECT v.Id, v.Name, v.Handle, v.Email, N'__PBKDF2_HASH__', v.AvatarColor, v.Bio, v.Verified, v.JoinedAt, v.Followers, v.Following
+INSERT INTO dbo.Users (Id, Name, Handle, Email, PasswordHash, AvatarColor, AvatarUrl, Bio, Verified, JoinedAt, Followers, Following)
+SELECT v.Id, v.Name, v.Handle, v.Email, N'__PBKDF2_HASH__', v.AvatarColor, v.AvatarUrl, v.Bio, v.Verified, v.JoinedAt, v.Followers, v.Following
 FROM (VALUES
-    (N'user-1', N'Sandeep Saurav', N'sandeepsaurav92', N'demo@chirp.io',   N'#1d9bf0', N'Senior .NET developer building in public. C#, ASP.NET Core, Azure, React. Learning Docker and Kubernetes one post at a time.', 1, '2021-03-14', 1284, 342),
-    (N'user-2', N'Maya Chen',      N'mayacodes',       N'maya@chirp.io',   N'#e0245e', N'Staff engineer. Distributed systems, event-driven architecture, and strong opinions about idempotency keys.', 1, '2019-06-02', 48210, 611),
-    (N'user-3', N'Alex Rivera',    N'alexbuilds',      N'alex@chirp.io',   N'#17bf63', N'Indie hacker shipping a new side project every month. React, TypeScript, and too much coffee.', 0, '2020-11-21', 8930, 1204),
-    (N'user-4', N'Ananya Rao',     N'ananyacodes',     N'ananya@chirp.io', N'#794bc4', N'.NET and Azure architect. I write about clean architecture, EF Core performance, and mentoring developers.', 1, '2018-01-30', 27450, 489),
-    (N'user-5', N'Tom Becker',     N'tombeckerdev',    N'tom@chirp.io',    N'#f45d22', N'Backend developer in Berlin. Go, Postgres, and deleting code whenever possible.', 0, '2022-04-09', 3120, 856),
-    (N'user-6', N'Sarah Kim',      N'sarahships',      N'sarah@chirp.io',  N'#ffad1f', N'Product engineer. Design systems, accessibility, and shipping small things often.', 1, '2017-09-17', 61980, 733),
-    (N'user-7', N'David Osei',     N'davidosei',       N'david@chirp.io',  N'#00b8a9', N'DevOps engineer. Kubernetes, GitHub Actions, and automating anything I have to do twice.', 0, '2020-02-25', 5475, 402),
-    (N'user-8', N'Lena Fischer',   N'lenafrontend',    N'lena@chirp.io',   N'#e1306c', N'Frontend developer. React, Vite, CSS that actually makes sense, and pixel-perfect UIs.', 0, '2021-08-05', 11260, 918),
-    (N'user-9', N'Marcus Webb',    N'marcustrades',    N'marcus@chirp.io', N'#2f3336', N'Intraday trader and data nerd. Risk management first, screenshots second. Not financial advice.', 0, '2019-12-11', 19840, 264)
-) AS v (Id, Name, Handle, Email, AvatarColor, Bio, Verified, JoinedAt, Followers, Following)
+    (N'user-1', N'Sandeep Saurav', N'sandeepsaurav92', N'demo@chirp.io',   N'#1d9bf0', N'https://sandeepsaurav92.github.io/chirp-dotnet-react/sandeep-avatar.jpg', N'Senior .NET developer building in public. C#, ASP.NET Core, Azure, React. Learning Docker and Kubernetes one post at a time.', 1, '2021-03-14', 1284, 342),
+    (N'user-2', N'Maya Chen',      N'mayacodes',       N'maya@chirp.io',   N'#e0245e', NULL, N'Staff engineer. Distributed systems, event-driven architecture, and strong opinions about idempotency keys.', 1, '2019-06-02', 48210, 611),
+    (N'user-3', N'Alex Rivera',    N'alexbuilds',      N'alex@chirp.io',   N'#17bf63', NULL, N'Indie hacker shipping a new side project every month. React, TypeScript, and too much coffee.', 0, '2020-11-21', 8930, 1204),
+    (N'user-4', N'Ananya Rao',     N'ananyacodes',     N'ananya@chirp.io', N'#794bc4', NULL, N'.NET and Azure architect. I write about clean architecture, EF Core performance, and mentoring developers.', 1, '2018-01-30', 27450, 489),
+    (N'user-5', N'Tom Becker',     N'tombeckerdev',    N'tom@chirp.io',    N'#f45d22', NULL, N'Backend developer in Berlin. Go, Postgres, and deleting code whenever possible.', 0, '2022-04-09', 3120, 856),
+    (N'user-6', N'Sarah Kim',      N'sarahships',      N'sarah@chirp.io',  N'#ffad1f', NULL, N'Product engineer. Design systems, accessibility, and shipping small things often.', 1, '2017-09-17', 61980, 733),
+    (N'user-7', N'David Osei',     N'davidosei',       N'david@chirp.io',  N'#00b8a9', NULL, N'DevOps engineer. Kubernetes, GitHub Actions, and automating anything I have to do twice.', 0, '2020-02-25', 5475, 402),
+    (N'user-8', N'Lena Fischer',   N'lenafrontend',    N'lena@chirp.io',   N'#e1306c', NULL, N'Frontend developer. React, Vite, CSS that actually makes sense, and pixel-perfect UIs.', 0, '2021-08-05', 11260, 918),
+    (N'user-9', N'Marcus Webb',    N'marcustrades',    N'marcus@chirp.io', N'#2f3336', NULL, N'Intraday trader and data nerd. Risk management first, screenshots second. Not financial advice.', 0, '2019-12-11', 19840, 264)
+) AS v (Id, Name, Handle, Email, AvatarColor, AvatarUrl, Bio, Verified, JoinedAt, Followers, Following)
 WHERE NOT EXISTS (SELECT 1 FROM dbo.Users u WHERE u.Id = v.Id);
 GO
 

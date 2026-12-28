@@ -919,7 +919,7 @@ export default function App() {
                 />
                 <div className="profile-head">
                   <span className="profile-avatar">
-                    <Avatar name={activePage.name} color={activePage.avatarColor} size={96} />
+                    <Avatar name={activePage.name} color={activePage.avatarColor} size={96} avatarUrl={activePage.handle === 'sandeepbuilds' ? `${import.meta.env.BASE_URL}sandeep-avatar.jpg` : null} />
                   </span>
                   {activePage.myRole !== 'owner' && (
                     <button

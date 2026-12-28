@@ -72,6 +72,14 @@ public sealed class EfChirpStore : IChirpStore
         else
         {
             Load(db);
+            // Backfill the demo user's profile photo on databases seeded
+            // before it existed.
+            var demo = _users.FirstOrDefault(u => u.Handle == "sandeepsaurav92");
+            if (demo is not null && string.IsNullOrEmpty(demo.AvatarUrl))
+            {
+                demo.AvatarUrl = "https://sandeepsaurav92.github.io/chirp-dotnet-react/sandeep-avatar.jpg";
+                SaveChanges();
+            }
             log?.Invoke(
                 $"Chirp database loaded: {_users.Count} users, {_posts.Count} posts, " +
                 $"{_communities.Count} communities, {_pages.Count} pages.");
