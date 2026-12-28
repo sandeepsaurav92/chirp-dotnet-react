@@ -40,6 +40,7 @@ export default function LoginPage({
   const [handle, setHandle] = useState('');
   const [signupEmail, setSignupEmail] = useState('');
   const [signupPassword, setSignupPassword] = useState('');
+  const [signupConfirmPassword, setSignupConfirmPassword] = useState('');
   const [forgotEmail, setForgotEmail] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -151,6 +152,7 @@ export default function LoginPage({
     }
     if (!EMAIL_RE.test(signupEmail.trim())) errors.signupEmail = 'Enter a valid email address.';
     if (signupPassword.length < 6) errors.signupPassword = 'Password must be at least 6 characters.';
+    if (signupConfirmPassword !== signupPassword) errors.signupConfirmPassword = 'Passwords do not match.';
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
 
@@ -159,6 +161,7 @@ export default function LoginPage({
     try {
       const result = await api.register(name.trim(), cleanHandle, signupEmail.trim(), signupPassword);
       setSignupPassword('');
+      setSignupConfirmPassword('');
       onSignedIn(result.user, result.token);
     } catch (err) {
       // 409 duplicate email/username and 400 validation messages come from the server.
@@ -340,6 +343,15 @@ export default function LoginPage({
                   onChange={(e) => { setSignupPassword(e.target.value); clearFieldError('signupPassword'); }}
                 />
                 {fieldErrors.signupPassword && <span className="field-error">{fieldErrors.signupPassword}</span>}
+              </label>
+              <label>
+                Confirm password
+                <input
+                  type="password" value={signupConfirmPassword} autoComplete="new-password"
+                  placeholder="Repeat your password"
+                  onChange={(e) => { setSignupConfirmPassword(e.target.value); clearFieldError('signupConfirmPassword'); }}
+                />
+                {fieldErrors.signupConfirmPassword && <span className="field-error">{fieldErrors.signupConfirmPassword}</span>}
               </label>
               <button className="btn-primary btn-login" disabled={busy}>
                 {busy ? 'Creating account...' : 'Create account'}
