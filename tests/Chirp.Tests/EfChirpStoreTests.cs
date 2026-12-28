@@ -211,10 +211,34 @@ public sealed class EfChirpStoreTests : IDisposable
         Assert.Contains("SSL Mode=Require", resolved);
 
         Assert.Null(ChirpDatabase.ResolveConnectionString(null, null));
+
+        // The configured string is only a fallback: DATABASE_URL is the
+        // platform-provided canonical value and wins when both are set,
+        // so a stale hand-written workaround cannot shadow it.
         Assert.Equal(
             "Host=db;Database=chirp",
-            ChirpDatabase.ResolveConnectionString(
-                "postgresql://ignored/db", "Host=db;Database=chirp"));
+            ChirpDatabase.ResolveConnectionString(null, "Host=db;Database=chirp"));
+        var both = ChirpDatabase.ResolveConnectionString(
+            "postgresql://chirp_user:s3cret@ep-example.aws.neon.tech:5432/chirpdb?sslmode=require",
+            "Host=stale-workaround;Database=chirp");
+        Assert.Contains("Host=ep-example.aws.neon.tech", both);
+        Assert.DoesNotContain("stale-workaround", both);
+    }
+
+    [Fact]
+    public void DemoLogin_SurvivesSeedAndRestart()
+    {
+        var store = NewStore(); // seeds the empty database
+        Assert.NotNull(new AuthService(store)
+            .ValidateCredentials("demo@chirp.io", "demo1234"));
+
+        var restarted = NewStore();
+        var user = new AuthService(restarted)
+            .ValidateCredentials("demo@chirp.io", "demo1234");
+        Assert.NotNull(user);
+        Assert.Equal("sandeepsaurav92", user!.Handle);
+        Assert.Null(new AuthService(restarted)
+            .ValidateCredentials("demo@chirp.io", "wrong-password"));
     }
 
     [Fact]
@@ -255,5 +279,24 @@ public sealed class EfChirpStoreTests : IDisposable
         Assert.Contains("Port=5432", resolved);
         Assert.Contains("Database=chirpdb", resolved);
         Assert.Contains("Username=chirp_user", resolved);
+
+        // Render internal URLs are private-network addresses whose
+        // server offers no SSL; requiring TLS there broke every login
+        // on the live deployment while /health stayed ok.
+        Assert.Contains("SSL Mode=Disable", resolved);
+    }
+
+    [Fact]
+    public void DatabaseUrl_SslModeQueryParam_IsRespected()
+    {
+        var external = ChirpDatabase.ResolveConnectionString(
+            "postgres://chirp_user:s3cret@dpg-abc123-a.oregon-postgres.render.com/chirpdb?sslmode=require",
+            null);
+        Assert.Contains("SSL Mode=Require", external);
+
+        var explicitDisable = ChirpDatabase.ResolveConnectionString(
+            "postgres://chirp_user:s3cret@db.example.com/chirpdb?sslmode=disable",
+            null);
+        Assert.Contains("SSL Mode=Disable", explicitDisable);
     }
 }

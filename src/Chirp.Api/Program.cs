@@ -168,8 +168,15 @@ app.Use(async (context, next) =>
     {
         await WriteError(context, StatusCodes.Status403Forbidden, ex.Message);
     }
-    catch (Exception) when (!context.Response.HasStarted)
+    catch (Exception ex)
     {
+        // Never swallow the exception: the response stays generic, but
+        // the full error goes to the logs. A silent handler once hid a
+        // broken database connection behind "Something went wrong."
+        // while /health reported ok.
+        app.Logger.LogError(
+            ex, "Unhandled exception handling {Method} {Path}",
+            context.Request.Method, context.Request.Path);
         await WriteError(context, StatusCodes.Status500InternalServerError, "Something went wrong.");
     }
 });
@@ -198,6 +205,22 @@ app.MapGet("/health", () => Results.Ok(new
 })).AllowAnonymous();
 
 app.MapControllers();
+
+// Build the store eagerly so a broken database connection shows up in
+// the startup logs immediately instead of failing the first login with
+// a bare 500 while /health reports ok. The singleton factory is not
+// cached on failure, so later requests retry construction.
+try
+{
+    var store = app.Services.GetRequiredService<IChirpStore>();
+    app.Logger.LogInformation(
+        "Chirp store ready: {Users} users, {Posts} posts.",
+        store.Users.Count, store.Posts.Count);
+}
+catch (Exception ex)
+{
+    app.Logger.LogError(ex, "Chirp store failed to initialise at startup.");
+}
 
 // Listening address comes from ASPNETCORE_HTTP_PORTS / ASPNETCORE_URLS when set
 // (the Dockerfile defaults ASPNETCORE_HTTP_PORTS to 10000).

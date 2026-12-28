@@ -145,7 +145,7 @@ Backend environment variables:
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `SMTP_FROM` / `SMTP_ENABLE_SSL` | No | Enables welcome and password-reset email |
 | `APP_URL` | No | Frontend URL used in email links |
 | `DATABASE_URL` | No | PostgreSQL connection (Neon/Render `postgres://...` URI). When set, data persists in Postgres via EF Core; when unset, the seeded in-memory demo store is used |
-| `ConnectionStrings__ChirpDb` | No | Alternative to `DATABASE_URL`: a full Npgsql connection string. Takes precedence when both are set |
+| `ConnectionStrings__ChirpDb` | No | Alternative to `DATABASE_URL`: a full Npgsql connection string. Used only when `DATABASE_URL` is not set (`DATABASE_URL` is the platform-provided canonical value and wins) |
 
 Frontend build variables (GitHub Actions repository variables for Pages):
 

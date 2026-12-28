@@ -17,18 +17,22 @@ public static class ChirpDatabase
     /// Accepts both a full Npgsql connection string and the
     /// postgres://user:password@host:port/database URI form that Neon
     /// and Render hand out as DATABASE_URL.
+    ///
+    /// DATABASE_URL wins when both are set: it is the value the hosting
+    /// platform itself provides, so it is always the canonical one. A
+    /// hand-written ConnectionStrings__ChirpDb workaround (added while
+    /// DATABASE_URL parsing was broken) must not shadow it — a stale or
+    /// malformed workaround string otherwise breaks every request that
+    /// touches the store while /health still reports ok.
     /// </summary>
     public static string? ResolveConnectionString(
         string? databaseUrl, string? configuredConnectionString)
     {
-        if (!string.IsNullOrWhiteSpace(configuredConnectionString))
-        {
-            return configuredConnectionString.Trim();
-        }
-
         if (string.IsNullOrWhiteSpace(databaseUrl))
         {
-            return null;
+            return string.IsNullOrWhiteSpace(configuredConnectionString)
+                ? null
+                : configuredConnectionString.Trim();
         }
 
         var value = databaseUrl.Trim();
@@ -90,16 +94,25 @@ public static class ChirpDatabase
             Password = credentials.Length > 1
                 ? Uri.UnescapeDataString(credentials[1])
                 : string.Empty,
-            // Neon and Render Postgres require TLS.
-            SslMode = SslMode.Require,
+            SslMode = DefaultSslMode(host),
         };
 
         // Preserve query parameters such as ?sslmode=require&channel_binding=require.
+        // An explicit sslmode in the URL always wins over the default.
         foreach (var pair in query.Split('&', StringSplitOptions.RemoveEmptyEntries))
         {
             var parts = pair.Split('=', 2);
-            if (parts.Length == 2
-                && !parts[0].Equals("sslmode", StringComparison.OrdinalIgnoreCase))
+            if (parts.Length != 2)
+            {
+                continue;
+            }
+
+            if (parts[0].Equals("sslmode", StringComparison.OrdinalIgnoreCase))
+            {
+                builder.SslMode = ParseSslMode(Uri.UnescapeDataString(parts[1]))
+                    ?? builder.SslMode;
+            }
+            else
             {
                 builder[parts[0]] = Uri.UnescapeDataString(parts[1]);
             }
@@ -107,6 +120,31 @@ public static class ChirpDatabase
 
         return builder.ConnectionString;
     }
+
+    /// <summary>
+    /// TLS default when the URL carries no sslmode. Public hosts (Neon,
+    /// Render external URLs) require TLS. A bare hostname with no dot is
+    /// a private-network address — Render internal database URLs look
+    /// like postgres://user:pass@dpg-xxxx-a/dbname and their server does
+    /// not offer SSL at all, so SslMode.Require there fails every
+    /// connection with "SSL connection requested. No SSL enabled
+    /// connection from this host is configured." That failure happens
+    /// lazily on the first request that builds the store (login), while
+    /// /health stays ok — exactly the live bug this guards against.
+    /// </summary>
+    private static SslMode DefaultSslMode(string host) =>
+        host.Contains('.') ? SslMode.Require : SslMode.Disable;
+
+    private static SslMode? ParseSslMode(string value) =>
+        value.Trim().ToLowerInvariant() switch
+        {
+            "disable" => SslMode.Disable,
+            "prefer" => SslMode.Prefer,
+            "require" => SslMode.Require,
+            "verify-ca" => SslMode.VerifyCA,
+            "verify-full" => SslMode.VerifyFull,
+            _ => null,
+        };
 
     public static DbContextOptions<ChirpDbContext> NpgsqlOptions(string connectionString) =>
         new DbContextOptionsBuilder<ChirpDbContext>()
