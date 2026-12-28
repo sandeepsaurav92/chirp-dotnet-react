@@ -237,7 +237,7 @@ export default function LoginPage({
         <h2>{headings[mode]}</h2>
         {mode === 'signin' && (
           <p className="muted">
-            Chirp is an X-style social app built for learning and portfolio purposes. It is not affiliated with X.
+            Chirp is a social app built for learning and portfolio purposes.
             The demo account below is prefilled - just press Sign in.
           </p>
         )}

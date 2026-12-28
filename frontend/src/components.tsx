@@ -34,7 +34,7 @@ function pseudoViews(post: Post): number {
   return (post.likes + post.reposts * 2 + post.replies) * 17 + seed * 13 + 120;
 }
 
-/* ---------- icons (inline SVG, X-style stroke icons) ---------- */
+/* ---------- icons (inline SVG, stroke icons) ---------- */
 
 const iconProps = {
   viewBox: '0 0 24 24',

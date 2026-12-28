@@ -93,7 +93,7 @@ builder.Services.AddSwaggerGen(options =>
     {
         Title = "Chirp API",
         Version = "v1",
-        Description = "REST API for Chirp, an X-style clone built with ASP.NET Core 8 and React.",
+        Description = "REST API for Chirp, a social app built with ASP.NET Core 8 and React.",
     });
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {

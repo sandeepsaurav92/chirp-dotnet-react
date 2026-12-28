@@ -1,7 +1,7 @@
 # Chirp frontend
 
-React + TypeScript + Vite frontend for Chirp, an X-style clone built as a
-learning/portfolio project (not affiliated with X).
+React + TypeScript + Vite frontend for Chirp, a social app built as a
+learning/portfolio project.
 
 ## Run locally
 

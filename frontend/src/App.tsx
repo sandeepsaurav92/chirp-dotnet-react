@@ -52,6 +52,7 @@ export default function App() {
   const [expandedReplies, setExpandedReplies] = useState<Record<string, Post[]>>({});
   const [repliesLoading, setRepliesLoading] = useState<string | null>(null);
   const [followBusy, setFollowBusy] = useState<string | null>(null);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
 
   const reportError = useCallback((err: unknown) => {
     if (err instanceof ApiError && err.status === 401) return; // handled by sign-out
@@ -59,6 +60,7 @@ export default function App() {
   }, []);
 
   const signOut = useCallback(() => {
+    setAccountMenuOpen(false);
     clearSession();
     setMe(null);
     setView({ name: 'home' });
@@ -338,15 +340,42 @@ export default function App() {
           >
             Post
           </button>
-          <div className="user-chip">
-            <button className="user-chip-main" onClick={() => void openProfile(me.handle)}>
-              <Avatar name={me.name} color={me.avatarColor} avatarUrl={me.avatarUrl} />
-              <span className="user-chip-text">
-                <span className="user-chip-name">{me.name}</span>
-                <span className="muted">@{me.handle}</span>
-              </span>
-            </button>
-            <button className="btn-signout" onClick={signOut}>Sign out</button>
+          <div className="user-chip-wrap">
+            {accountMenuOpen && (
+              <div className="account-menu" role="menu" aria-label="Account menu">
+                <div className="account-menu-head">
+                  <Avatar name={me.name} color={me.avatarColor} avatarUrl={me.avatarUrl} />
+                  <span className="user-chip-text">
+                    <span className="user-chip-name">{me.name}</span>
+                    <span className="muted">@{me.handle}</span>
+                  </span>
+                </div>
+                <button
+                  className="account-menu-item" role="menuitem"
+                  onClick={() => { setAccountMenuOpen(false); void openProfile(me.handle); }}
+                >
+                  Profile
+                </button>
+                <button className="account-menu-item danger" role="menuitem" onClick={signOut}>
+                  Log out @{me.handle}
+                </button>
+              </div>
+            )}
+            <div className="user-chip">
+              <button
+                className="user-chip-main" aria-haspopup="menu" aria-expanded={accountMenuOpen}
+                aria-label="Account menu"
+                onClick={() => setAccountMenuOpen((open) => !open)}
+              >
+                <Avatar name={me.name} color={me.avatarColor} avatarUrl={me.avatarUrl} />
+                <span className="user-chip-text">
+                  <span className="user-chip-name">{me.name}</span>
+                  <span className="muted">@{me.handle}</span>
+                </span>
+                <span className="user-chip-dots" aria-hidden="true">•••</span>
+              </button>
+              <button className="btn-signout" onClick={signOut}>Sign out</button>
+            </div>
           </div>
         </div>
       </header>
@@ -491,11 +520,15 @@ export default function App() {
                   <span className="profile-avatar">
                     <Avatar name={profileUser.name} color={profileUser.avatarColor} avatarUrl={profileUser.avatarUrl} size={96} />
                   </span>
-                  {profileUser.handle !== me.handle && (
+                  {profileUser.handle !== me.handle ? (
                     <FollowButton
                       user={profileUser} busy={followBusy === profileUser.handle}
                       onToggle={(u) => void toggleFollow(u)}
                     />
+                  ) : (
+                    <button className="btn-signout btn-signout-profile" onClick={signOut}>
+                      Sign out
+                    </button>
                   )}
                 </div>
                 <div className="profile-info">
@@ -562,7 +595,7 @@ export default function App() {
             )}
           </section>
           <p className="right-foot muted">
-            Chirp is an X-style social app built with React, TypeScript and ASP.NET Core. Not affiliated with X.
+            Chirp is a social app built with React, TypeScript and ASP.NET Core.
           </p>
         </div>
       </aside>

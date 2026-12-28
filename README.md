@@ -1,6 +1,6 @@
 # Chirp
 
-An X-style social app built as a portfolio project: an **ASP.NET Core 8 Web API**
+A social app built as a portfolio project: an **ASP.NET Core 8 Web API**
 backend with JWT authentication and a **React + Vite** frontend.
 
 - **Live frontend:** https://sandeepsaurav92.github.io/chirp-dotnet-react/
