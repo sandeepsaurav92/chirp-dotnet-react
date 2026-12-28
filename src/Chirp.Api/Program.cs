@@ -26,9 +26,28 @@ if (signingKeyBytes.Length < 32)
 // ConnectionStrings__ChirpDb is set; otherwise the seeded in-memory demo
 // store. The connection string is a secret and only comes from the
 // environment, never from source control.
-var chirpConnectionString = ChirpDatabase.ResolveConnectionString(
-    Environment.GetEnvironmentVariable("DATABASE_URL"),
-    builder.Configuration.GetConnectionString("ChirpDb"));
+var databaseUrl = Environment.GetEnvironmentVariable("DATABASE_URL");
+var configuredConnectionString = builder.Configuration.GetConnectionString("ChirpDb");
+string? chirpConnectionString;
+try
+{
+    chirpConnectionString = ChirpDatabase.ResolveConnectionString(
+        databaseUrl, configuredConnectionString);
+    // Secret-free shape of the DB config (host/port/database/username,
+    // password length + special-char classes, raw-value flags). This
+    // is the line that tells us what the hosting dashboard actually
+    // handed the app when a login 500s on host parsing.
+    Console.WriteLine(ChirpDatabase.SafeDiagnostic(
+        databaseUrl, configuredConnectionString, chirpConnectionString));
+}
+catch (Exception ex)
+{
+    Console.WriteLine(ChirpDatabase.SafeDiagnostic(
+        databaseUrl, configuredConnectionString, null));
+    Console.WriteLine(
+        $"Chirp DB configuration error: {ex.GetType().Name}: {ex.Message}");
+    throw;
+}
 if (chirpConnectionString is not null)
 {
     builder.Services.AddSingleton<IChirpStore>(_ => new EfChirpStore(
