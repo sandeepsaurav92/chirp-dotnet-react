@@ -30,6 +30,25 @@ function loadStoredUser(): User | null {
   }
 }
 
+/** Downscale an image file to at most 512px and re-encode as JPEG. */
+async function resizeImage(file: File): Promise<Blob> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 512 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Could not process that image.');
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return new Promise((resolve, reject) =>
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error('Could not process that image.'))),
+      'image/jpeg',
+      0.85,
+    ),
+  );
+}
+
 export default function App() {
   const [me, setMe] = useState<User | null>(() => (getToken() ? loadStoredUser() : null));
   const [view, setView] = useState<View>({ name: 'home' });
@@ -54,6 +73,9 @@ export default function App() {
   const [profileUser, setProfileUser] = useState<User | null>(null);
   const [profilePosts, setProfilePosts] = useState<Post[]>([]);
   const [profileLoading, setProfileLoading] = useState(false);
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
 
   const [replyTarget, setReplyTarget] = useState<Post | null>(null);
   const [expandedReplies, setExpandedReplies] = useState<Record<string, Post[]>>({});
@@ -407,6 +429,62 @@ export default function App() {
     },
     [reportError],
   );
+
+  /* ----- profile photo ----- */
+
+  const applyAvatar = useCallback((updated: User) => {
+    setMe((prev) => {
+      if (!prev) return prev;
+      const next = { ...prev, avatarUrl: updated.avatarUrl ?? null };
+      localStorage.setItem(USER_KEY, JSON.stringify(next));
+      return next;
+    });
+    setProfileUser((u) => (u && u.handle === updated.handle ? { ...u, avatarUrl: updated.avatarUrl ?? null } : u));
+    const patchPost = (post: Post): Post =>
+      post.author.handle === updated.handle
+        ? { ...post, author: { ...post.author, avatarUrl: updated.avatarUrl ?? null } }
+        : post;
+    setTimeline((list) => list.map(patchPost));
+    setProfilePosts((list) => list.map(patchPost));
+    setSearchPosts((list) => list.map(patchPost));
+  }, []);
+
+  const onAvatarFile = useCallback(
+    async (file: File | undefined) => {
+      if (!file) return;
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+        setError('Profile photo must be a JPEG, PNG or WebP image.');
+        return;
+      }
+      setAvatarBusy(true);
+      setError(null);
+      try {
+        const resized = await resizeImage(file);
+        setAvatarPreview(URL.createObjectURL(resized));
+        const updated = await api.uploadAvatar(resized);
+        applyAvatar(updated);
+      } catch (err) {
+        reportError(err);
+      } finally {
+        setAvatarPreview(null);
+        setAvatarBusy(false);
+        if (avatarInputRef.current) avatarInputRef.current.value = '';
+      }
+    },
+    [applyAvatar, reportError],
+  );
+
+  const onRemoveAvatar = useCallback(async () => {
+    setAvatarBusy(true);
+    try {
+      applyAvatar(await api.removeAvatar());
+    } catch (err) {
+      reportError(err);
+    } finally {
+      setAvatarBusy(false);
+    }
+  }, [applyAvatar, reportError]);
+
 
   if (!me) {
     return (
@@ -1001,7 +1079,7 @@ export default function App() {
                 />
                 <div className="profile-head">
                   <span className="profile-avatar">
-                    <Avatar name={profileUser.name} color={profileUser.avatarColor} avatarUrl={profileUser.avatarUrl} size={96} />
+                    <Avatar name={profileUser.name} color={profileUser.avatarColor} avatarUrl={avatarPreview ?? profileUser.avatarUrl} size={96} />
                   </span>
                   {profileUser.handle !== me.handle ? (
                     <FollowButton
@@ -1009,9 +1087,34 @@ export default function App() {
                       onToggle={(u) => void toggleFollow(u)}
                     />
                   ) : (
-                    <button className="btn-signout btn-signout-profile" onClick={signOut}>
-                      Sign out
-                    </button>
+                    <span className="profile-actions">
+                      <input
+                        ref={avatarInputRef}
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        hidden
+                        onChange={(e) => void onAvatarFile(e.target.files?.[0])}
+                      />
+                      <button
+                        className="btn-signout btn-signout-profile"
+                        disabled={avatarBusy}
+                        onClick={() => avatarInputRef.current?.click()}
+                      >
+                        {avatarBusy ? 'Saving photo...' : 'Edit profile photo'}
+                      </button>
+                      {profileUser.avatarUrl && (
+                        <button
+                          className="btn-signout btn-signout-profile"
+                          disabled={avatarBusy}
+                          onClick={() => void onRemoveAvatar()}
+                        >
+                          Remove photo
+                        </button>
+                      )}
+                      <button className="btn-signout btn-signout-profile" onClick={signOut}>
+                        Sign out
+                      </button>
+                    </span>
                   )}
                 </div>
                 <div className="profile-info">

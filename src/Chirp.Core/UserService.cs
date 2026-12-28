@@ -6,6 +6,7 @@ public interface IUserService
     FollowResultDto ToggleFollow(string handle, string currentUserId);
     IReadOnlyList<UserSummaryDto> SearchUsers(string query, string currentUserId);
     IReadOnlyList<UserSummaryDto> GetSuggestions(string currentUserId);
+    LoginUserDto UpdateAvatar(string currentUserId, string? avatarUrl);
 }
 
 public sealed class UserService : IUserService
@@ -105,6 +106,24 @@ public sealed class UserService : IUserService
                 .Take(5)
                 .Select(u => DtoMapper.ToUserSummary(u, followedByMe: false))
                 .ToList();
+        }
+    }
+
+    /// <summary>
+    /// Sets (or clears, when null) the authenticated user's profile photo.
+    /// The photo is stored as a base64 data URL in AvatarUrl so it persists
+    /// in the database with no separate file storage. Validation of the
+    /// image bytes happens in the API layer before this is called.
+    /// </summary>
+    public LoginUserDto UpdateAvatar(string currentUserId, string? avatarUrl)
+    {
+        lock (_store.SyncRoot)
+        {
+            var user = _store.FindUserById(currentUserId)
+                ?? throw new ChirpNotFoundException("User not found.");
+            user.AvatarUrl = avatarUrl;
+            _store.SaveChanges();
+            return DtoMapper.ToLoginUser(user);
         }
     }
 }

@@ -43,7 +43,8 @@ public sealed class ChirpDbContext : DbContext
             entity.Property(u => u.Email).HasMaxLength(256);
             entity.Property(u => u.PasswordHash).HasMaxLength(512);
             entity.Property(u => u.AvatarColor).HasMaxLength(9);
-            entity.Property(u => u.AvatarUrl).HasMaxLength(1024);
+            // No max length: uploaded profile photos are stored as base64 data URLs.
+            entity.Property(u => u.AvatarUrl);
             entity.Property(u => u.Bio).HasMaxLength(300);
             entity.HasIndex(u => u.Handle).IsUnique();
             entity.HasIndex(u => u.Email).IsUnique();

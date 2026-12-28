@@ -216,4 +216,19 @@ public sealed class EfChirpStoreTests : IDisposable
             ChirpDatabase.ResolveConnectionString(
                 "postgresql://ignored/db", "Host=db;Database=chirp"));
     }
+
+    [Fact]
+    public void UploadedAvatar_SurvivesRestart()
+    {
+        var store = NewStore();
+        var service = new UserService(store);
+        var dataUrl = "data:image/jpeg;base64," + new string('B', 20000);
+        service.UpdateAvatar("user-1", dataUrl);
+
+        var restarted = NewStore();
+        Assert.Equal(dataUrl, restarted.FindUserById("user-1")!.AvatarUrl);
+
+        new UserService(restarted).UpdateAvatar("user-1", null);
+        Assert.Null(NewStore().FindUserById("user-1")!.AvatarUrl);
+    }
 }

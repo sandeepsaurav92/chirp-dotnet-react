@@ -88,6 +88,37 @@ export const api = {
   reply: (id: Post['id'], text: string) => post<Post>(`/api/posts/${id}/reply`, { text }),
   user: (handle: string) =>
     request<{ user: User; posts: Post[] }>(`/api/users/${encodeURIComponent(handle)}`),
+  uploadAvatar: async (file: Blob): Promise<import('./types').User> => {
+    const form = new FormData();
+    form.append('file', file, 'avatar.jpg');
+    const token = getToken();
+    let response: Response;
+    try {
+      response = await fetch(`${API_BASE}/api/users/me/avatar`, {
+        method: 'PUT',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: form,
+      });
+    } catch {
+      throw new ApiError(`Could not reach the Chirp API. ${WAKE_HINT}`, 0);
+    }
+    if (response.status === 401) {
+      clearSession();
+      onUnauthorized?.();
+      throw new ApiError('Your session has expired. Please sign in again.', 401);
+    }
+    if (!response.ok) {
+      let message = `Upload failed (${response.status}).`;
+      try {
+        const body = (await response.json()) as { message?: string };
+        message = body.message ?? message;
+      } catch { /* keep default */ }
+      throw new ApiError(message, response.status);
+    }
+    return (await response.json()) as import('./types').User;
+  },
+  removeAvatar: () =>
+    request<import('./types').User>('/api/users/me/avatar', { method: 'DELETE' }),
   follow: (handle: string) =>
     post<{ handle: string; followedByMe: boolean; followers: number }>(
       `/api/users/${encodeURIComponent(handle)}/follow`,

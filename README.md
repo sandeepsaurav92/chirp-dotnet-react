@@ -22,7 +22,7 @@ backend with JWT authentication and a **React + Vite** frontend.
   composer (Everyone or a joined community), joined communities pinned in the nav
 - Pages: brand/creator profiles with their own handle, category, followers and
   timeline; owners and admins post as the page
-- User profiles, follow/unfollow, who-to-follow suggestions
+- User profiles with uploadable profile photo (saved in the database), follow/unfollow, who-to-follow suggestions
 - Search across users and posts, trending hashtags, notifications
 - JWT auth: demo login, email sign-up (PBKDF2-hashed passwords), Google sign-in
 - Welcome email on sign-up and forgot/reset password via SMTP (optional)

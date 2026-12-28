@@ -90,4 +90,25 @@ public sealed class UserServiceTests
 
         Assert.Empty(service.SearchUsers("", DemoUserId));
     }
+
+    [Fact]
+    public void UpdateAvatar_SetsAndClearsPhoto()
+    {
+        var service = CreateService();
+        var dataUrl = "data:image/jpeg;base64," + new string('A', 5000);
+
+        var updated = service.UpdateAvatar(DemoUserId, dataUrl);
+        Assert.Equal(dataUrl, updated.AvatarUrl);
+        Assert.Equal(dataUrl, service.GetProfile("sandeepsaurav92", DemoUserId).User.AvatarUrl);
+
+        var cleared = service.UpdateAvatar(DemoUserId, null);
+        Assert.Null(cleared.AvatarUrl);
+    }
+
+    [Fact]
+    public void UpdateAvatar_UnknownUser_ThrowsNotFound()
+    {
+        var service = CreateService();
+        Assert.Throws<ChirpNotFoundException>(() => service.UpdateAvatar("no-such-user", "data:image/png;base64,AAAA"));
+    }
 }
