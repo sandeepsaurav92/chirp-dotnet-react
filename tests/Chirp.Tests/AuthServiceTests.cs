@@ -11,7 +11,7 @@ public sealed class AuthServiceTests
     {
         var service = CreateService();
 
-        var user = service.ValidateCredentials("demo@xclone.io", "demo1234");
+        var user = service.ValidateCredentials("demo@chirp.io", "demo1234");
 
         Assert.NotNull(user);
         Assert.Equal("Sandeep Saurav", user!.Name);
@@ -19,10 +19,10 @@ public sealed class AuthServiceTests
     }
 
     [Theory]
-    [InlineData("demo@xclone.io", "wrong-password")]
-    [InlineData("nobody@xclone.io", "demo1234")]
+    [InlineData("demo@chirp.io", "wrong-password")]
+    [InlineData("nobody@chirp.io", "demo1234")]
     [InlineData("", "demo1234")]
-    [InlineData("demo@xclone.io", "")]
+    [InlineData("demo@chirp.io", "")]
     public void ValidateCredentials_Invalid_ReturnsNull(string email, string password)
     {
         var service = CreateService();
@@ -95,7 +95,7 @@ public sealed class AuthServiceTests
         var service = CreateService();
 
         var ex = Assert.Throws<ChirpConflictException>(
-            () => service.Register("Copy Cat", "copycat", "demo@xclone.io", "secret1"));
+            () => service.Register("Copy Cat", "copycat", "demo@chirp.io", "secret1"));
 
         Assert.Equal("Email already registered", ex.Message);
     }

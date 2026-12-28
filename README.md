@@ -3,8 +3,8 @@
 An X-style social app built as a portfolio project: an **ASP.NET Core 8 Web API**
 backend with JWT authentication and a **React + Vite** frontend.
 
-- **Live frontend:** https://sandeepsaurav92.github.io/x-clone-dotnet-react/
-- **Demo login:** `demo@xclone.io` / `demo1234`
+- **Live frontend:** https://sandeepsaurav92.github.io/chirp-dotnet-react/
+- **Demo login:** `demo@chirp.io` / `demo1234`
 - You can also sign up with email, or sign in with Google when configured
   (see [docs/GOOGLE_LOGIN.md](docs/GOOGLE_LOGIN.md)).
 
@@ -130,7 +130,7 @@ Frontend build variables (GitHub Actions repository variables for Pages):
 | --- | --- |
 | `VITE_API_URL` | Deployed API base URL |
 | `VITE_GOOGLE_CLIENT_ID` | Google OAuth client ID for the sign-in button |
-| `VITE_BASE` | Set by the Pages workflow to `/x-clone-dotnet-react/` |
+| `VITE_BASE` | Set by the Pages workflow to `/chirp-dotnet-react/` |
 
 ## Deployment
 

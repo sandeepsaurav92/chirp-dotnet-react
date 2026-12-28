@@ -562,7 +562,7 @@ export default function App() {
             )}
           </section>
           <p className="right-foot muted">
-            Chirp is a learning clone built with React, TypeScript and ASP.NET Core. Not affiliated with X.
+            Chirp is an X-style social app built with React, TypeScript and ASP.NET Core. Not affiliated with X.
           </p>
         </div>
       </aside>

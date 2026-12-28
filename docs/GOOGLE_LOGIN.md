@@ -2,7 +2,7 @@
 
 Chirp supports three ways to sign in:
 
-1. **Demo account** — `demo@xclone.io` / `demo1234` (always available, no setup).
+1. **Demo account** — `demo@chirp.io` / `demo1234` (always available, no setup).
 2. **Email sign-up** — `POST /api/auth/register`, passwords stored as PBKDF2 hashes.
 3. **Google sign-in** — the frontend gets a Google ID token and sends it to
    `POST /api/auth/google`, where the API verifies it server-side.
@@ -14,7 +14,7 @@ and emails are skipped with a log line. Everything else keeps working.
 ## 1. Create a Google OAuth client ID
 
 1. Go to the [Google Cloud Console](https://console.cloud.google.com/) and
-   create a new project (for example `chirp-x-clone`), or select an existing one.
+   create a new project (for example `chirp`), or select an existing one.
 2. Open **APIs & Services -> OAuth consent screen**.
    - User type: **External**.
    - App name: `Chirp`, support email: your email, developer contact: your email.
@@ -77,7 +77,7 @@ variables on the API host:
 | `SMTP_PASS` | *(app password)* | see below, never your real Gmail password |
 | `SMTP_FROM` | `you@gmail.com` | optional, defaults to `SMTP_USER` |
 | `SMTP_ENABLE_SSL` | `true` | optional, default `true` |
-| `APP_URL` | `https://sandeepsaurav92.github.io/x-clone-dotnet-react/` | used for links in emails |
+| `APP_URL` | `https://sandeepsaurav92.github.io/chirp-dotnet-react/` | used for links in emails |
 
 If these are not set, the API logs
 `SMTP not configured; welcome email skipped for {email}` (or the password-reset

@@ -25,7 +25,7 @@ public sealed class AuthController : ApiControllerBase
         _emailService = emailService;
     }
 
-    /// <summary>Logs in with email and password. Demo account: demo@xclone.io / demo1234.</summary>
+    /// <summary>Logs in with email and password. Demo account: demo@chirp.io / demo1234.</summary>
     [AllowAnonymous]
     [HttpPost("login")]
     public IActionResult Login([FromBody] LoginRequest? request)
@@ -76,7 +76,7 @@ public sealed class AuthController : ApiControllerBase
         if (token is not null && !string.IsNullOrWhiteSpace(request?.Email))
         {
             var appUrl = Environment.GetEnvironmentVariable("APP_URL")
-                ?? "https://sandeepsaurav92.github.io/x-clone-dotnet-react/";
+                ?? "https://sandeepsaurav92.github.io/chirp-dotnet-react/";
             var resetLink = appUrl.TrimEnd('/')
                 + "/?resetToken=" + Uri.EscapeDataString(token)
                 + "&email=" + Uri.EscapeDataString(request!.Email!.Trim());

@@ -39,7 +39,7 @@ jobs:
       - name: Build for GitHub Pages
         working-directory: frontend
         env:
-          VITE_BASE: /x-clone-dotnet-react/
+          VITE_BASE: /chirp-dotnet-react/
           VITE_API_URL: ${{ vars.VITE_API_URL }}
           VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
         run: npm run build

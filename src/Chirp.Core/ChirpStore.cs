@@ -98,7 +98,7 @@ public sealed class InMemoryChirpStore : IChirpStore
             new UserEntity
             {
                 Id = "user-1", Name = "Sandeep Saurav", Handle = "sandeepsaurav92",
-                Email = "demo@xclone.io", PasswordHash = demoPasswordHash, AvatarColor = "#1d9bf0",
+                Email = "demo@chirp.io", PasswordHash = demoPasswordHash, AvatarColor = "#1d9bf0",
                 Bio = "Senior .NET developer building in public. C#, ASP.NET Core, Azure, React. Learning Docker and Kubernetes one post at a time.",
                 Verified = true, JoinedAt = new DateTimeOffset(2021, 3, 14, 0, 0, 0, TimeSpan.Zero),
                 Followers = 1284, Following = 342,
@@ -106,7 +106,7 @@ public sealed class InMemoryChirpStore : IChirpStore
             new UserEntity
             {
                 Id = "user-2", Name = "Maya Chen", Handle = "mayacodes",
-                Email = "maya@xclone.io", PasswordHash = demoPasswordHash, AvatarColor = "#e0245e",
+                Email = "maya@chirp.io", PasswordHash = demoPasswordHash, AvatarColor = "#e0245e",
                 Bio = "Staff engineer. Distributed systems, event-driven architecture, and strong opinions about idempotency keys.",
                 Verified = true, JoinedAt = new DateTimeOffset(2019, 6, 2, 0, 0, 0, TimeSpan.Zero),
                 Followers = 48210, Following = 611,
@@ -114,7 +114,7 @@ public sealed class InMemoryChirpStore : IChirpStore
             new UserEntity
             {
                 Id = "user-3", Name = "Alex Rivera", Handle = "alexbuilds",
-                Email = "alex@xclone.io", PasswordHash = demoPasswordHash, AvatarColor = "#17bf63",
+                Email = "alex@chirp.io", PasswordHash = demoPasswordHash, AvatarColor = "#17bf63",
                 Bio = "Indie hacker shipping a new side project every month. React, TypeScript, and too much coffee.",
                 Verified = false, JoinedAt = new DateTimeOffset(2020, 11, 21, 0, 0, 0, TimeSpan.Zero),
                 Followers = 8930, Following = 1204,
@@ -122,7 +122,7 @@ public sealed class InMemoryChirpStore : IChirpStore
             new UserEntity
             {
                 Id = "user-4", Name = "Ananya Rao", Handle = "ananyacodes",
-                Email = "ananya@xclone.io", PasswordHash = demoPasswordHash, AvatarColor = "#794bc4",
+                Email = "ananya@chirp.io", PasswordHash = demoPasswordHash, AvatarColor = "#794bc4",
                 Bio = ".NET and Azure architect. I write about clean architecture, EF Core performance, and mentoring developers.",
                 Verified = true, JoinedAt = new DateTimeOffset(2018, 1, 30, 0, 0, 0, TimeSpan.Zero),
                 Followers = 27450, Following = 489,
@@ -130,7 +130,7 @@ public sealed class InMemoryChirpStore : IChirpStore
             new UserEntity
             {
                 Id = "user-5", Name = "Tom Becker", Handle = "tombeckerdev",
-                Email = "tom@xclone.io", PasswordHash = demoPasswordHash, AvatarColor = "#f45d22",
+                Email = "tom@chirp.io", PasswordHash = demoPasswordHash, AvatarColor = "#f45d22",
                 Bio = "Backend developer in Berlin. Go, Postgres, and deleting code whenever possible.",
                 Verified = false, JoinedAt = new DateTimeOffset(2022, 4, 9, 0, 0, 0, TimeSpan.Zero),
                 Followers = 3120, Following = 856,
@@ -138,7 +138,7 @@ public sealed class InMemoryChirpStore : IChirpStore
             new UserEntity
             {
                 Id = "user-6", Name = "Sarah Kim", Handle = "sarahships",
-                Email = "sarah@xclone.io", PasswordHash = demoPasswordHash, AvatarColor = "#ffad1f",
+                Email = "sarah@chirp.io", PasswordHash = demoPasswordHash, AvatarColor = "#ffad1f",
                 Bio = "Product engineer. Design systems, accessibility, and shipping small things often.",
                 Verified = true, JoinedAt = new DateTimeOffset(2017, 9, 17, 0, 0, 0, TimeSpan.Zero),
                 Followers = 61980, Following = 733,
@@ -146,7 +146,7 @@ public sealed class InMemoryChirpStore : IChirpStore
             new UserEntity
             {
                 Id = "user-7", Name = "David Osei", Handle = "davidosei",
-                Email = "david@xclone.io", PasswordHash = demoPasswordHash, AvatarColor = "#00b8a9",
+                Email = "david@chirp.io", PasswordHash = demoPasswordHash, AvatarColor = "#00b8a9",
                 Bio = "DevOps engineer. Kubernetes, GitHub Actions, and automating anything I have to do twice.",
                 Verified = false, JoinedAt = new DateTimeOffset(2020, 2, 25, 0, 0, 0, TimeSpan.Zero),
                 Followers = 5475, Following = 402,
@@ -154,7 +154,7 @@ public sealed class InMemoryChirpStore : IChirpStore
             new UserEntity
             {
                 Id = "user-8", Name = "Lena Fischer", Handle = "lenafrontend",
-                Email = "lena@xclone.io", PasswordHash = demoPasswordHash, AvatarColor = "#e1306c",
+                Email = "lena@chirp.io", PasswordHash = demoPasswordHash, AvatarColor = "#e1306c",
                 Bio = "Frontend developer. React, Vite, CSS that actually makes sense, and pixel-perfect UIs.",
                 Verified = false, JoinedAt = new DateTimeOffset(2021, 8, 5, 0, 0, 0, TimeSpan.Zero),
                 Followers = 11260, Following = 918,
@@ -162,7 +162,7 @@ public sealed class InMemoryChirpStore : IChirpStore
             new UserEntity
             {
                 Id = "user-9", Name = "Marcus Webb", Handle = "marcustrades",
-                Email = "marcus@xclone.io", PasswordHash = demoPasswordHash, AvatarColor = "#2f3336",
+                Email = "marcus@chirp.io", PasswordHash = demoPasswordHash, AvatarColor = "#2f3336",
                 Bio = "Intraday trader and data nerd. Risk management first, screenshots second. Not financial advice.",
                 Verified = false, JoinedAt = new DateTimeOffset(2019, 12, 11, 0, 0, 0, TimeSpan.Zero),
                 Followers = 19840, Following = 264,

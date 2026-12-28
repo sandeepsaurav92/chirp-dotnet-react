@@ -34,7 +34,7 @@ export default function LoginPage({
   });
   const [mode, setMode] = useState<Mode>(resetParams ? 'reset' : 'signin');
 
-  const [email, setEmail] = useState('demo@xclone.io');
+  const [email, setEmail] = useState('demo@chirp.io');
   const [password, setPassword] = useState('demo1234');
   const [name, setName] = useState('');
   const [handle, setHandle] = useState('');
@@ -237,7 +237,7 @@ export default function LoginPage({
         <h2>{headings[mode]}</h2>
         {mode === 'signin' && (
           <p className="muted">
-            Chirp is a learning clone of X, built for portfolio purposes. It is not affiliated with X.
+            Chirp is an X-style social app built for learning and portfolio purposes. It is not affiliated with X.
             The demo account below is prefilled - just press Sign in.
           </p>
         )}
@@ -273,7 +273,7 @@ export default function LoginPage({
               </button>
             </form>
             <p className="muted login-demo">
-              Demo credentials: <code>demo@xclone.io</code> / <code>demo1234</code>
+              Demo credentials: <code>demo@chirp.io</code> / <code>demo1234</code>
             </p>
 
             <div className="divider"><span>or</span></div>

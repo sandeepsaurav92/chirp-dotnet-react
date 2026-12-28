@@ -13,7 +13,7 @@ namespace Chirp.Api;
 /// </summary>
 public sealed class SmtpEmailService : IEmailService
 {
-    private const string DefaultAppUrl = "https://sandeepsaurav92.github.io/x-clone-dotnet-react/";
+    private const string DefaultAppUrl = "https://sandeepsaurav92.github.io/chirp-dotnet-react/";
 
     private readonly ILogger<SmtpEmailService> _logger;
 

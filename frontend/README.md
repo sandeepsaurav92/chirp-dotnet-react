@@ -26,7 +26,7 @@ project sites.
 npm run build
 ```
 
-Demo login (prefilled on the sign-in screen): `demo@xclone.io` / `demo1234`.
+Demo login (prefilled on the sign-in screen): `demo@chirp.io` / `demo1234`.
 The JWT is stored in `localStorage` under `chirp_token`. There is no offline
 demo fallback: if the API is unreachable the UI shows an error banner (the
 free-tier backend can take about a minute to wake up).
