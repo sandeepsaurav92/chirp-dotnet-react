@@ -1,0 +1,189 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Chirp.Api;
+using Chirp.Core;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// JWT signing key comes from the JWT_KEY environment variable in production,
+// with a development-only fallback so the demo runs out of the box.
+var jwtKey = Environment.GetEnvironmentVariable("JWT_KEY")
+    ?? builder.Configuration["Jwt:Key"]
+    ?? "chirp-dev-signing-key-change-me-in-production-0123456789";
+var signingKeyBytes = Encoding.UTF8.GetBytes(jwtKey);
+if (signingKeyBytes.Length < 32)
+{
+    // HS256 needs at least 256 bits of key material; derive it from short keys.
+    signingKeyBytes = SHA256.HashData(signingKeyBytes);
+}
+
+builder.Services.AddSingleton<IChirpStore, InMemoryChirpStore>();
+builder.Services.AddSingleton<IAuthService>(sp =>
+    new AuthService(sp.GetRequiredService<IChirpStore>()));
+builder.Services.AddSingleton<IEmailService, SmtpEmailService>();
+builder.Services.AddSingleton<IPostService, PostService>();
+builder.Services.AddSingleton<IUserService, UserService>();
+builder.Services.AddSingleton<IDiscoveryService, DiscoveryService>();
+builder.Services.AddSingleton(new JwtTokenService(signingKeyBytes));
+builder.Services.AddHttpClient<GoogleTokenVerifier>();
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAll", policy => policy
+        .AllowAnyOrigin()
+        .AllowAnyHeader()
+        .AllowAnyMethod());
+});
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = JwtTokenService.Issuer,
+            ValidateAudience = true,
+            ValidAudience = JwtTokenService.Audience,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(signingKeyBytes),
+            ClockSkew = TimeSpan.FromMinutes(1),
+        };
+        options.Events = new JwtBearerEvents
+        {
+            OnChallenge = async context =>
+            {
+                context.HandleResponse();
+                if (!context.Response.HasStarted)
+                {
+                    context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                    context.Response.ContentType = "application/json";
+                    await context.Response.WriteAsync(JsonSerializer.Serialize(new
+                    {
+                        message = "Unauthorized. Please log in with a valid token.",
+                    }));
+                }
+            },
+            OnForbidden = async context =>
+            {
+                if (!context.Response.HasStarted)
+                {
+                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                    context.Response.ContentType = "application/json";
+                    await context.Response.WriteAsync(JsonSerializer.Serialize(new
+                    {
+                        message = "Forbidden.",
+                    }));
+                }
+            },
+        };
+    });
+
+builder.Services.AddAuthorization();
+builder.Services.AddControllers();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "Chirp API",
+        Version = "v1",
+        Description = "REST API for Chirp, an X-style clone built with ASP.NET Core 8 and React.",
+    });
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Paste the JWT returned by POST /api/auth/login.",
+    });
+    options.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference
+                {
+                    Type = ReferenceType.SecurityScheme,
+                    Id = "Bearer",
+                },
+            },
+            Array.Empty<string>()
+        },
+    });
+});
+
+var app = builder.Build();
+
+// Uniform JSON error shape: { "message": "..." } for every failure.
+app.Use(async (context, next) =>
+{
+    try
+    {
+        await next();
+    }
+    catch (ChirpValidationException ex)
+    {
+        await WriteError(context, StatusCodes.Status400BadRequest, ex.Message);
+    }
+    catch (ChirpConflictException ex)
+    {
+        await WriteError(context, StatusCodes.Status409Conflict, ex.Message);
+    }
+    catch (ChirpNotFoundException ex)
+    {
+        await WriteError(context, StatusCodes.Status404NotFound, ex.Message);
+    }
+    catch (Exception) when (!context.Response.HasStarted)
+    {
+        await WriteError(context, StatusCodes.Status500InternalServerError, "Something went wrong.");
+    }
+});
+
+app.UseSwagger();
+app.UseSwaggerUI(options =>
+{
+    options.SwaggerEndpoint("/swagger/v1/swagger.json", "Chirp API v1");
+});
+
+app.UseCors("AllowAll");
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapGet("/", () => Results.Ok(new
+{
+    name = "Chirp API",
+    status = "ok",
+    docs = "/swagger",
+})).AllowAnonymous();
+
+app.MapGet("/health", () => Results.Ok(new
+{
+    status = "ok",
+    version = "1.0.0",
+})).AllowAnonymous();
+
+app.MapControllers();
+
+// Listening address comes from ASPNETCORE_HTTP_PORTS / ASPNETCORE_URLS when set
+// (the Dockerfile defaults ASPNETCORE_HTTP_PORTS to 10000).
+app.Run();
+
+static async Task WriteError(HttpContext context, int statusCode, string message)
+{
+    if (context.Response.HasStarted)
+    {
+        return;
+    }
+
+    context.Response.StatusCode = statusCode;
+    context.Response.ContentType = "application/json";
+    await context.Response.WriteAsync(JsonSerializer.Serialize(new { message }));
+}

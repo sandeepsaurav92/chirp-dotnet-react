@@ -1,0 +1,153 @@
+# Chirp
+
+An X-style social app built as a portfolio project: an **ASP.NET Core 8 Web API**
+backend with JWT authentication and a **React + Vite** frontend.
+
+- **Live frontend:** https://sandeepsaurav92.github.io/x-clone-dotnet-react/
+- **Demo login:** `demo@xclone.io` / `demo1234`
+- You can also sign up with email, or sign in with Google when configured
+  (see [docs/GOOGLE_LOGIN.md](docs/GOOGLE_LOGIN.md)).
+
+## Screenshots
+
+![Timeline](docs/screenshots/timeline.png)
+![Login](docs/screenshots/login.png)
+![Profile](docs/screenshots/profile.png)
+
+## Features
+
+- Timeline with seeded posts, likes, reposts, and reply threads (280-character limit)
+- User profiles, follow/unfollow, who-to-follow suggestions
+- Search across users and posts, trending hashtags, notifications
+- JWT auth: demo login, email sign-up (PBKDF2-hashed passwords), Google sign-in
+- Welcome email on sign-up and forgot/reset password via SMTP (optional)
+- Swagger UI for exploring the API
+- Unit tests (xUnit), Docker support, GitHub Actions CI, GitHub Pages deployment
+
+## Architecture
+
+```mermaid
+flowchart LR
+  UI[React + TypeScript SPA<br/>GitHub Pages] -->|REST + JWT| API[ASP.NET Core 8 API<br/>Render / Docker]
+  API --> CORE[Chirp.Core<br/>services + interfaces]
+  CORE --> STORE[(In-memory store<br/>seeded demo data)]
+  API --> GOOGLE[Google tokeninfo<br/>ID token verification]
+  API --> SMTP[SMTP<br/>welcome + reset email]
+```
+
+
+```
+src/
+  Chirp.Core/    Domain models, DTOs, store interface + in-memory store,
+                 services (auth, posts, users, discovery), password hashing
+  Chirp.Api/     ASP.NET Core controllers, JWT issuing/verification,
+                 Google token verification, SMTP email service
+tests/
+  Chirp.Tests/   xUnit tests for validation, toggles, ordering, search,
+                 registration, handle derivation, and reset tokens
+frontend/        React + Vite single-page app
+```
+
+The API uses an **in-memory store behind interfaces** (`IChirpStore`), seeded
+with demo users and posts. Data resets when the process restarts, which keeps
+the demo free to host; swapping in a database means implementing one interface.
+
+## API
+
+All endpoints except `/health`, `/api/auth/login`, `/api/auth/register`,
+`/api/auth/google`, `/api/auth/forgot`, and `/api/auth/reset` require a
+`Authorization: Bearer <token>` header. Errors are JSON: `{ "message": "..." }`.
+
+| Method | Route | Description |
+| --- | --- | --- |
+| GET | `/health` | Health check: `{ status, version }` |
+| POST | `/api/auth/login` | Log in with `{ email, password }` -> `{ token, user }` |
+| POST | `/api/auth/register` | Sign up with `{ name, handle, email, password }` -> `{ token, user }` |
+| POST | `/api/auth/google` | Sign in with a Google ID token `{ idToken }` -> `{ token, user }` |
+| POST | `/api/auth/forgot` | Request a password-reset email (always returns 200) |
+| POST | `/api/auth/reset` | Reset password with `{ email, token, newPassword }` |
+| GET | `/api/timeline` | All posts, newest first |
+| POST | `/api/posts` | Create a post `{ text }` (max 280 chars) |
+| POST | `/api/posts/{id}/like` | Toggle like |
+| POST | `/api/posts/{id}/repost` | Toggle repost |
+| GET | `/api/posts/{id}/replies` | Replies to a post |
+| POST | `/api/posts/{id}/reply` | Reply to a post |
+| GET | `/api/users/{handle}` | Profile + posts |
+| POST | `/api/users/{handle}/follow` | Toggle follow |
+| GET | `/api/search?q=` | Search users and posts |
+| GET | `/api/trends` | Trending hashtags |
+| GET | `/api/suggestions` | Who to follow |
+| GET | `/api/notifications` | Notifications |
+
+Swagger UI is available at `/swagger` on the API host.
+
+## Run locally
+
+Backend (requires the .NET 8 SDK):
+
+```bash
+dotnet run --project src/Chirp.Api
+# API on http://localhost:5000 by default, Swagger at /swagger
+```
+
+Or with Docker:
+
+```bash
+docker compose up --build
+# API on http://localhost:10000, health check at /health
+```
+
+Frontend:
+
+```bash
+cd frontend
+npm install
+npm run dev
+# http://localhost:5173
+```
+
+Run the tests:
+
+```bash
+dotnet test tests/Chirp.Tests/Chirp.Tests.csproj
+```
+
+## Configuration
+
+Backend environment variables:
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `ASPNETCORE_HTTP_PORTS` | No | Port to listen on (Docker default `10000`) |
+| `JWT_KEY` | Production | Secret used to sign JWTs (dev fallback included) |
+| `GOOGLE_CLIENT_ID` | No | Enables Google sign-in; see [docs/GOOGLE_LOGIN.md](docs/GOOGLE_LOGIN.md) |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `SMTP_FROM` / `SMTP_ENABLE_SSL` | No | Enables welcome and password-reset email |
+| `APP_URL` | No | Frontend URL used in email links |
+
+Frontend build variables (GitHub Actions repository variables for Pages):
+
+| Variable | Description |
+| --- | --- |
+| `VITE_API_URL` | Deployed API base URL |
+| `VITE_GOOGLE_CLIENT_ID` | Google OAuth client ID for the sign-in button |
+| `VITE_BASE` | Set by the Pages workflow to `/x-clone-dotnet-react/` |
+
+## Deployment
+
+- **Frontend:** GitHub Pages via `.github/workflows/pages.yml` on every push to
+  `main` (with an SPA `404.html` fallback).
+- **Backend:** any Docker host. The included `Dockerfile` is a multi-stage
+  build that listens on `ASPNETCORE_HTTP_PORTS` (default `10000`), which suits
+  free tiers such as Render. Set `JWT_KEY`, and optionally `GOOGLE_CLIENT_ID`
+  and the `SMTP_*` variables, then point the `VITE_API_URL` repository variable
+  at the deployed API.
+- **CI:** `.github/workflows/ci.yml` builds and tests the backend and builds
+  the frontend on pushes and pull requests.
+
+## Notes
+
+- Passwords are hashed with PBKDF2 (HMAC-SHA256, random salt) and are never
+  emailed. Password-reset tokens are hashed at rest, expire after 1 hour, and
+  are single-use.
+- This is a demo/portfolio project: the in-memory store means accounts and
+  posts do not persist across API restarts.

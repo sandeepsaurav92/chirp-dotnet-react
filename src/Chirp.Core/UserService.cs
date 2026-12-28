@@ -1,0 +1,106 @@
+namespace Chirp.Core;
+
+public interface IUserService
+{
+    ProfileResponseDto GetProfile(string handle, string currentUserId);
+    FollowResultDto ToggleFollow(string handle, string currentUserId);
+    IReadOnlyList<UserSummaryDto> SearchUsers(string query, string currentUserId);
+    IReadOnlyList<UserSummaryDto> GetSuggestions(string currentUserId);
+}
+
+public sealed class UserService : IUserService
+{
+    private readonly IChirpStore _store;
+
+    public UserService(IChirpStore store)
+    {
+        _store = store;
+    }
+
+    public ProfileResponseDto GetProfile(string handle, string currentUserId)
+    {
+        lock (_store.SyncRoot)
+        {
+            var user = _store.FindUserByHandle(handle)
+                ?? throw new ChirpNotFoundException("User not found.");
+
+            var posts = _store.Posts
+                .Where(p => p.AuthorId == user.Id)
+                .OrderByDescending(p => p.CreatedAt)
+                .Select(p => DtoMapper.ToPost(p, user, currentUserId))
+                .ToList();
+
+            var followedByMe = _store.IsFollowing(currentUserId, user.Id);
+            return new ProfileResponseDto(DtoMapper.ToProfileUser(user, followedByMe), posts);
+        }
+    }
+
+    public FollowResultDto ToggleFollow(string handle, string currentUserId)
+    {
+        lock (_store.SyncRoot)
+        {
+            var target = _store.FindUserByHandle(handle)
+                ?? throw new ChirpNotFoundException("User not found.");
+
+            if (target.Id == currentUserId)
+            {
+                throw new ChirpValidationException("You cannot follow yourself.");
+            }
+
+            var current = _store.FindUserById(currentUserId)
+                ?? throw new ChirpNotFoundException("User not found.");
+
+            bool followedByMe;
+            if (_store.IsFollowing(currentUserId, target.Id))
+            {
+                _store.SetFollowing(currentUserId, target.Id, false);
+                target.Followers = Math.Max(0, target.Followers - 1);
+                current.Following = Math.Max(0, current.Following - 1);
+                followedByMe = false;
+            }
+            else
+            {
+                _store.SetFollowing(currentUserId, target.Id, true);
+                target.Followers += 1;
+                current.Following += 1;
+                followedByMe = true;
+            }
+
+            return new FollowResultDto(target.Handle, followedByMe, target.Followers);
+        }
+    }
+
+    public IReadOnlyList<UserSummaryDto> SearchUsers(string query, string currentUserId)
+    {
+        var q = query.Trim().TrimStart('@');
+        if (q.Length == 0)
+        {
+            return Array.Empty<UserSummaryDto>();
+        }
+
+        lock (_store.SyncRoot)
+        {
+            return _store.Users
+                .Where(u =>
+                    u.Name.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                    u.Handle.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                    u.Bio.Contains(q, StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(u => u.Followers)
+                .Select(u => DtoMapper.ToUserSummary(u, _store.IsFollowing(currentUserId, u.Id)))
+                .ToList();
+        }
+    }
+
+    public IReadOnlyList<UserSummaryDto> GetSuggestions(string currentUserId)
+    {
+        lock (_store.SyncRoot)
+        {
+            return _store.Users
+                .Where(u => u.Id != currentUserId && !_store.IsFollowing(currentUserId, u.Id))
+                .OrderByDescending(u => u.Followers)
+                .Take(5)
+                .Select(u => DtoMapper.ToUserSummary(u, followedByMe: false))
+                .ToList();
+        }
+    }
+}

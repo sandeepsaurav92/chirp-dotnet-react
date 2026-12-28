@@ -1,0 +1,21 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: chirp-api
+    ports:
+      - "10000:10000"
+    environment:
+      ASPNETCORE_HTTP_PORTS: "10000"
+      # Development-only signing key. Set a real secret in production.
+      JWT_KEY: "chirp-compose-dev-key-change-me-0123456789"
+      # Optional: enable Google login (see docs/GOOGLE_LOGIN.md)
+      # GOOGLE_CLIENT_ID: "your-client-id.apps.googleusercontent.com"
+      # Optional: enable welcome / password-reset email (see docs/GOOGLE_LOGIN.md)
+      # SMTP_HOST: "smtp.gmail.com"
+      # SMTP_PORT: "587"
+      # SMTP_USER: "you@gmail.com"
+      # SMTP_PASS: "your-gmail-app-password"
+      # SMTP_FROM: "you@gmail.com"
+      # APP_URL: "http://localhost:5173/"
