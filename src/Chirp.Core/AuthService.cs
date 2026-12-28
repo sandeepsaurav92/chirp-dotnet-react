@@ -132,6 +132,7 @@ public sealed partial class AuthService : IAuthService
                 Following = 0,
             };
             _store.AddUser(user);
+            _store.SaveChanges();
             return user;
         }
     }
@@ -146,6 +147,7 @@ public sealed partial class AuthService : IAuthService
                 if (!string.IsNullOrWhiteSpace(pictureUrl))
                 {
                     existing.AvatarUrl = pictureUrl;
+                    _store.SaveChanges();
                 }
 
                 return existing;
@@ -169,6 +171,7 @@ public sealed partial class AuthService : IAuthService
                 Following = 0,
             };
             _store.AddUser(user);
+            _store.SaveChanges();
             return user;
         }
     }
@@ -231,6 +234,7 @@ public sealed partial class AuthService : IAuthService
 
             user.PasswordHash = PasswordHasher.Hash(newPassword);
             _resetTokens.RemoveAll(t => t.UserId == user.Id);
+            _store.SaveChanges();
         }
     }
 

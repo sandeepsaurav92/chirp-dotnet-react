@@ -91,6 +91,7 @@ public sealed class CommunityService : ICommunityService
             };
             community.MemberIds.Add(ownerId);
             _store.AddCommunity(community);
+            _store.SaveChanges();
             return ToDto(community, ownerId);
         }
     }
@@ -111,6 +112,7 @@ public sealed class CommunityService : ICommunityService
             var community = RequireCommunity(id);
             RequireUser(currentUserId);
             community.MemberIds.Add(currentUserId);
+            _store.SaveChanges();
             return Membership(community, currentUserId);
         }
     }
@@ -128,6 +130,7 @@ public sealed class CommunityService : ICommunityService
 
             community.MemberIds.Remove(currentUserId);
             community.ModeratorIds.Remove(currentUserId);
+            _store.SaveChanges();
             return Membership(community, currentUserId);
         }
     }
@@ -161,6 +164,7 @@ public sealed class CommunityService : ICommunityService
                 CommunityId = community.Id,
             };
             _store.AddPost(post);
+            _store.SaveChanges();
             return _posts.ToDto(post, authorId);
         }
     }
@@ -183,6 +187,7 @@ public sealed class CommunityService : ICommunityService
             }
 
             community.ModeratorIds.Add(target.Id);
+            _store.SaveChanges();
             return ToDto(community, currentUserId);
         }
     }

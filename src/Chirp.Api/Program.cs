@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Chirp.Api;
 using Chirp.Core;
+using Chirp.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
@@ -21,7 +22,27 @@ if (signingKeyBytes.Length < 32)
     signingKeyBytes = SHA256.HashData(signingKeyBytes);
 }
 
-builder.Services.AddSingleton<IChirpStore, InMemoryChirpStore>();
+// Storage: PostgreSQL via EF Core when DATABASE_URL (Neon/Render URI) or
+// ConnectionStrings__ChirpDb is set; otherwise the seeded in-memory demo
+// store. The connection string is a secret and only comes from the
+// environment, never from source control.
+var chirpConnectionString = ChirpDatabase.ResolveConnectionString(
+    Environment.GetEnvironmentVariable("DATABASE_URL"),
+    builder.Configuration.GetConnectionString("ChirpDb"));
+if (chirpConnectionString is not null)
+{
+    builder.Services.AddSingleton<IChirpStore>(_ => new EfChirpStore(
+        ChirpDatabase.NpgsqlOptions(chirpConnectionString),
+        message => Console.WriteLine(message)));
+    Console.WriteLine("Chirp storage: PostgreSQL (EF Core, Code First migrations).");
+}
+else
+{
+    builder.Services.AddSingleton<IChirpStore, InMemoryChirpStore>();
+    Console.WriteLine(
+        "Chirp storage: in-memory demo store (data resets on restart). " +
+        "Set DATABASE_URL to use PostgreSQL.");
+}
 builder.Services.AddSingleton<IAuthService>(sp =>
     new AuthService(sp.GetRequiredService<IChirpStore>()));
 builder.Services.AddSingleton<IEmailService, SmtpEmailService>();

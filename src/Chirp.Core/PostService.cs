@@ -71,6 +71,7 @@ public sealed class PostService : IPostService
                 ReplyToId = null,
             };
             _store.AddPost(post);
+            _store.SaveChanges();
             return ToDto(post, authorId);
         }
     }
@@ -90,6 +91,7 @@ public sealed class PostService : IPostService
                 post.Likes += 1;
             }
 
+            _store.SaveChanges();
             return ToDto(post, currentUserId);
         }
     }
@@ -109,6 +111,7 @@ public sealed class PostService : IPostService
                 post.Reposts += 1;
             }
 
+            _store.SaveChanges();
             return ToDto(post, currentUserId);
         }
     }
@@ -146,6 +149,7 @@ public sealed class PostService : IPostService
             };
             _store.AddPost(reply);
             parent.Replies += 1;
+            _store.SaveChanges();
             return ToDto(reply, authorId);
         }
     }

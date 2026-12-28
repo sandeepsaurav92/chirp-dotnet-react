@@ -30,6 +30,15 @@ public interface IChirpStore
 
     bool IsFollowing(string followerId, string followeeId);
     void SetFollowing(string followerId, string followeeId, bool following);
+
+    /// <summary>
+    /// Unit-of-work commit. Mutating service methods call this before
+    /// returning (still under <see cref="SyncRoot"/>). The in-memory store
+    /// needs no commit; the EF Core store writes the state to the database.
+    /// </summary>
+    void SaveChanges()
+    {
+    }
 }
 
 /// <summary>

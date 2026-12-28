@@ -93,6 +93,7 @@ public sealed class PageService : IPageService
                 FollowerCountBase = 0,
             };
             _store.AddPage(page);
+            _store.SaveChanges();
             return ToDto(page, ownerId);
         }
     }
@@ -122,6 +123,7 @@ public sealed class PageService : IPageService
                 page.FollowerIds.Add(currentUserId);
             }
 
+            _store.SaveChanges();
             return new PageFollowDto(
                 page.Handle,
                 page.FollowerIds.Contains(currentUserId),
@@ -159,6 +161,7 @@ public sealed class PageService : IPageService
                 PageId = page.Id,
             };
             _store.AddPost(post);
+            _store.SaveChanges();
             return _posts.ToDto(post, authorId);
         }
     }

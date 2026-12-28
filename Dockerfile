@@ -4,6 +4,7 @@ WORKDIR /src
 
 # Restore first (layer-cached unless project files change)
 COPY src/Chirp.Core/Chirp.Core.csproj src/Chirp.Core/
+COPY src/Chirp.Infrastructure/Chirp.Infrastructure.csproj src/Chirp.Infrastructure/
 COPY src/Chirp.Api/Chirp.Api.csproj src/Chirp.Api/
 RUN dotnet restore src/Chirp.Api/Chirp.Api.csproj
 

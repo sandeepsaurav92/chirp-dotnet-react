@@ -69,6 +69,7 @@ public sealed class UserService : IUserService
                 followedByMe = true;
             }
 
+            _store.SaveChanges();
             return new FollowResultDto(target.Handle, followedByMe, target.Followers);
         }
     }

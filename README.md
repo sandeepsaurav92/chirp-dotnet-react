@@ -45,6 +45,8 @@ flowchart LR
 src/
   Chirp.Core/    Domain models, DTOs, store interface + in-memory store,
                  services (auth, posts, users, discovery), password hashing
+  Chirp.Infrastructure/  EF Core DbContext (Code First), migrations,
+                 EfChirpStore: PostgreSQL persistence behind IChirpStore
   Chirp.Api/     ASP.NET Core controllers, JWT issuing/verification,
                  Google token verification, SMTP email service
 tests/
@@ -53,9 +55,10 @@ tests/
 frontend/        React + Vite single-page app
 ```
 
-The API uses an **in-memory store behind interfaces** (`IChirpStore`), seeded
-with demo users and posts. Data resets when the process restarts, which keeps
-the demo free to host; swapping in a database means implementing one interface.
+Storage sits behind one interface (`IChirpStore`) with two implementations:
+`EfChirpStore` (EF Core + PostgreSQL, persistent) when `DATABASE_URL` is set,
+and a seeded **in-memory store** otherwise, so the demo runs anywhere with
+zero setup. Services and controllers do not know which one is active.
 
 ## API
 
@@ -141,6 +144,8 @@ Backend environment variables:
 | `GOOGLE_CLIENT_ID` | No | Enables Google sign-in; see [docs/GOOGLE_LOGIN.md](docs/GOOGLE_LOGIN.md) |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `SMTP_FROM` / `SMTP_ENABLE_SSL` | No | Enables welcome and password-reset email |
 | `APP_URL` | No | Frontend URL used in email links |
+| `DATABASE_URL` | No | PostgreSQL connection (Neon/Render `postgres://...` URI). When set, data persists in Postgres via EF Core; when unset, the seeded in-memory demo store is used |
+| `ConnectionStrings__ChirpDb` | No | Alternative to `DATABASE_URL`: a full Npgsql connection string. Takes precedence when both are set |
 
 Frontend build variables (GitHub Actions repository variables for Pages):
 
@@ -152,10 +157,32 @@ Frontend build variables (GitHub Actions repository variables for Pages):
 
 ## Database
 
-The live demo runs on an **in-memory store** (`InMemoryChirpStore`) behind the
-`IChirpStore` interface, so hosting stays free and data resets on restart.
-The production-shaped relational design for the same model lives in
-[`database/`](database/):
+Chirp is **Code First**: the schema is defined in C#
+(`src/Chirp.Infrastructure/ChirpDbContext.cs`) and shipped as EF Core
+migrations in `src/Chirp.Infrastructure/Migrations/`, so the schema is
+versioned in git next to the code that uses it and every change is a
+reviewable migration. Code First fits a new project with no existing
+database. **Database First** (scaffolding entities from an existing schema
+with `dotnet ef dbcontext scaffold`) is the right tool when a database
+already exists and is owned by another team or tool — that is not the case
+here, so it is not used.
+
+The SQL scripts in [`database/`](database/) stay as the reference design
+(the same model written as SQL Server DDL); the running app uses EF Core
+against PostgreSQL:
+
+- `EfChirpStore` implements the same `IChirpStore` interface as the
+  in-memory store. On startup it applies migrations
+  (`Database.Migrate()`), loads the data, and seeds the demo data if the
+  database is empty. Mutating service methods commit through
+  `IChirpStore.SaveChanges()`, which writes inserts/updates and join-table
+  changes in one transaction.
+- Without `DATABASE_URL`, the app falls back to the seeded in-memory store
+  and logs that clearly at startup; data then resets on restart.
+- The connection string is a secret: it only comes from the environment
+  (`DATABASE_URL` or `ConnectionStrings__ChirpDb`) and is never committed.
+
+Reference scripts:
 
 - [`database/schema.sql`](database/schema.sql) — SQL Server (T-SQL) DDL:
   primary/foreign keys, unique constraints and indexes for every table.
@@ -202,23 +229,38 @@ Counts the UI shows (`Posts.Likes`, `Users.Followers`, ...) are stored columns
 kept in sync with the toggle tables in the same transaction, mirroring how the
 in-memory entities carry counts next to their `LikedBy` / `RepostedBy` sets.
 
-### Swapping in EF Core
+### Connecting a free PostgreSQL database (Neon)
 
-Nothing above the store changes. The steps would be:
+1. Create a free project at [neon.tech](https://neon.tech) and copy its
+   connection string (it looks like
+   `postgresql://user:password@ep-....aws.neon.tech/dbname?sslmode=require`).
+2. Set it as an environment variable where the API runs — never in code:
+   - Local: `DATABASE_URL="postgresql://..." dotnet run --project src/Chirp.Api`
+   - Render: service -> Environment -> add `DATABASE_URL`, then redeploy.
+   - Or use an Npgsql connection string instead:
+     `ConnectionStrings__ChirpDb="Host=...;Database=chirp;Username=...;Password=...;SSL Mode=Require"`
+3. On first start the API applies the EF Core migrations and seeds the demo
+   data (demo login `demo@chirp.io` / `demo1234` keeps working). Accounts,
+   posts, communities and pages then survive restarts.
 
-1. Add `Microsoft.EntityFrameworkCore.SqlServer` and a `ChirpDbContext` with a
-   `DbSet` per table; map the existing entities (`UserEntity`, `PostEntity`,
-   ...) with fluent configuration, or generate the model from `schema.sql`.
-2. Write `EfChirpStore : IChirpStore` — `FindUserByHandle` becomes a LINQ query
-   on `Users`, `AddPost` an `INSERT`, `SetFollowing` an insert/delete on
-   `Follows`, and so on. The `SyncRoot` lock goes away; the database provides
-   the concurrency control.
-3. Register it in `Program.cs` (`AddDbContext` + `AddScoped<IChirpStore,
-   EfChirpStore>`) with a connection string from configuration, and run
-   `schema.sql` + `seed.sql` (or EF migrations) once.
+### Changing the schema (Code First migrations)
 
-Services, controllers, DTOs and the frontend stay exactly as they are — that is
-the point of putting storage behind one interface.
+```bash
+dotnet tool install --global dotnet-ef   # once
+# edit ChirpDbContext / PersistenceEntities, then:
+dotnet ef migrations add <Name> --project src/Chirp.Infrastructure
+```
+
+The new migration is committed with the code change and applied
+automatically on the next API start against PostgreSQL. (Tests run the
+same model on SQLite via `EnsureCreated`, because the checked-in
+migrations contain PostgreSQL-specific SQL.)
+
+Known limits, honestly: password-reset tokens still live in memory in
+`AuthService` (the `PasswordResetTokens` table exists in the model for
+when that moves), and the store syncs state per commit rather than
+querying per request — right-sized for this scale, with the
+`IChirpStore` seam ready for a repository-style rewrite if traffic grows.
 
 ## Deployment
 
@@ -237,5 +279,6 @@ the point of putting storage behind one interface.
 - Passwords are hashed with PBKDF2 (HMAC-SHA256, random salt) and are never
   emailed. Password-reset tokens are hashed at rest, expire after 1 hour, and
   are single-use.
-- This is a demo/portfolio project: the in-memory store means accounts and
-  posts do not persist across API restarts.
+- This is a demo/portfolio project. With `DATABASE_URL` set, accounts and
+  posts persist in PostgreSQL; without it, the in-memory store resets on
+  API restart.
