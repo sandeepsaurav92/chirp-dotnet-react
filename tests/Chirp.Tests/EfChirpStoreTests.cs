@@ -231,4 +231,29 @@ public sealed class EfChirpStoreTests : IDisposable
         new UserService(restarted).UpdateAvatar("user-1", null);
         Assert.Null(NewStore().FindUserById("user-1")!.AvatarUrl);
     }
+
+    [Fact]
+    public void ProfileFields_SurviveRestart()
+    {
+        var store = NewStore();
+        new UserService(store).UpdateProfile(
+            "user-1", "Sandeep Kumar", "New bio", "Bengaluru, India", "https://example.com");
+        var user = NewStore().FindUserById("user-1")!;
+        Assert.Equal("Sandeep Kumar", user.Name);
+        Assert.Equal("New bio", user.Bio);
+        Assert.Equal("Bengaluru, India", user.Location);
+        Assert.Equal("https://example.com", user.Website);
+    }
+
+    [Fact]
+    public void DatabaseUrl_RenderInternalNoPort_DefaultsTo5432()
+    {
+        var resolved = ChirpDatabase.ResolveConnectionString(
+            "postgres://chirp_user:s3cret@dpg-abc123-a/chirpdb", null);
+        Assert.NotNull(resolved);
+        Assert.Contains("Host=dpg-abc123-a", resolved);
+        Assert.Contains("Port=5432", resolved);
+        Assert.Contains("Database=chirpdb", resolved);
+        Assert.Contains("Username=chirp_user", resolved);
+    }
 }

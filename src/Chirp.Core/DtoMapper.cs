@@ -27,13 +27,13 @@ public static class DtoMapper
 
     public static LoginUserDto ToLoginUser(UserEntity user) =>
         new(user.Id, user.Name, user.Handle, user.Email, user.AvatarColor, user.AvatarUrl, user.Bio,
-            user.Followers, user.Following);
+            user.Followers, user.Following, user.Location, user.Website);
 
     public static ProfileUserDto ToProfileUser(UserEntity user, bool followedByMe) =>
         new(user.Id, user.Name, user.Handle, user.Bio, user.AvatarColor, user.AvatarUrl, user.Verified,
-            user.Followers, user.Following, followedByMe, user.JoinedAt);
+            user.Followers, user.Following, followedByMe, user.JoinedAt, user.Location, user.Website);
 
     public static UserSummaryDto ToUserSummary(UserEntity user, bool followedByMe) =>
         new(user.Id, user.Name, user.Handle, user.Bio, user.AvatarColor, user.AvatarUrl, user.Verified,
-            user.Followers, user.Following, followedByMe, user.JoinedAt);
+            user.Followers, user.Following, followedByMe, user.JoinedAt, user.Location, user.Website);
 }

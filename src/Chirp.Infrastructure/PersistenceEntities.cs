@@ -20,6 +20,8 @@ public sealed class UserRow
     public required string AvatarColor { get; set; }
     public string? AvatarUrl { get; set; }
     public required string Bio { get; set; }
+    public string? Location { get; set; }
+    public string? Website { get; set; }
     public bool Verified { get; set; }
     public DateTimeOffset JoinedAt { get; set; }
     public int Followers { get; set; }

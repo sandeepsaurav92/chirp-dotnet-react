@@ -4,7 +4,7 @@ namespace Chirp.Core;
 public sealed class UserEntity
 {
     public required string Id { get; init; }
-    public required string Name { get; init; }
+    public required string Name { get; set; }
     public required string Handle { get; init; }
     public required string Email { get; init; }
 
@@ -16,7 +16,9 @@ public sealed class UserEntity
     /// <summary>Profile picture URL for Google sign-in users; null for seeded/demo users.</summary>
     public string? AvatarUrl { get; set; }
 
-    public required string Bio { get; init; }
+    public required string Bio { get; set; }
+    public string? Location { get; set; }
+    public string? Website { get; set; }
     public bool Verified { get; init; }
     public DateTimeOffset JoinedAt { get; init; }
     public int Followers { get; set; }
@@ -69,7 +71,7 @@ public sealed class NotificationEntity
 public sealed class CommunityEntity
 {
     public required string Id { get; init; }
-    public required string Name { get; init; }
+    public required string Name { get; set; }
     public required string Purpose { get; init; }
     public required string Rules { get; init; }
     public required string Category { get; init; }
@@ -91,10 +93,12 @@ public sealed class CommunityEntity
 public sealed class PageEntity
 {
     public required string Id { get; init; }
-    public required string Name { get; init; }
+    public required string Name { get; set; }
     public required string Handle { get; init; }
     public required string Category { get; init; }
-    public required string Bio { get; init; }
+    public required string Bio { get; set; }
+    public string? Location { get; set; }
+    public string? Website { get; set; }
     public required string AvatarColor { get; init; }
     public required string OwnerId { get; init; }
     public bool Verified { get; init; }

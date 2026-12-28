@@ -41,7 +41,9 @@ public sealed record LoginUserDto(
     string? AvatarUrl,
     string Bio,
     int Followers,
-    int Following);
+    int Following,
+    string? Location = null,
+    string? Website = null);
 
 /// <summary>The user object returned by GET /api/users/{handle}.</summary>
 public sealed record ProfileUserDto(
@@ -55,7 +57,9 @@ public sealed record ProfileUserDto(
     int Followers,
     int Following,
     bool FollowedByMe,
-    DateTimeOffset JoinedAt);
+    DateTimeOffset JoinedAt,
+    string? Location = null,
+    string? Website = null);
 
 /// <summary>User summary used by search results and who-to-follow suggestions.</summary>
 public sealed record UserSummaryDto(
@@ -69,7 +73,9 @@ public sealed record UserSummaryDto(
     int Followers,
     int Following,
     bool FollowedByMe,
-    DateTimeOffset JoinedAt);
+    DateTimeOffset JoinedAt,
+    string? Location = null,
+    string? Website = null);
 
 public sealed record ProfileResponseDto(ProfileUserDto User, IReadOnlyList<PostDto> Posts);
 

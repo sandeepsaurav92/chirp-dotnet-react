@@ -31,6 +31,8 @@ CREATE TABLE dbo.Users
     PasswordHash  NVARCHAR(512) NOT NULL CONSTRAINT DF_Users_PasswordHash DEFAULT N'',
     AvatarColor   NVARCHAR(9)   NOT NULL,
     AvatarUrl     NVARCHAR(MAX) NULL,       -- profile photo: URL or base64 data URL
+    Location      NVARCHAR(100) NULL,
+    Website       NVARCHAR(200) NULL,
     Bio           NVARCHAR(300) NOT NULL CONSTRAINT DF_Users_Bio DEFAULT N'',
     Verified      BIT           NOT NULL CONSTRAINT DF_Users_Verified DEFAULT 0,
     JoinedAt      DATETIMEOFFSET NOT NULL CONSTRAINT DF_Users_JoinedAt DEFAULT SYSDATETIMEOFFSET(),

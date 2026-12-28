@@ -111,4 +111,29 @@ public sealed class UserServiceTests
         var service = CreateService();
         Assert.Throws<ChirpNotFoundException>(() => service.UpdateAvatar("no-such-user", "data:image/png;base64,AAAA"));
     }
+
+    [Fact]
+    public void UpdateProfile_SavesFieldsAndNormalizesWebsite()
+    {
+        var service = CreateService();
+        var updated = service.UpdateProfile(
+            DemoUserId, "Sandeep Kumar", "Building Chirp.", "Bengaluru, India", "sandeepsaurav92.github.io");
+        Assert.Equal("Sandeep Kumar", updated.Name);
+        Assert.Equal("Bengaluru, India", updated.Location);
+        Assert.Equal("https://sandeepsaurav92.github.io", updated.Website);
+        var profile = service.GetProfile("sandeepsaurav92", DemoUserId).User;
+        Assert.Equal("Building Chirp.", profile.Bio);
+        Assert.Equal("Bengaluru, India", profile.Location);
+    }
+
+    [Theory]
+    [InlineData("", "bio", null, null)]
+    [InlineData("Name", "bio", null, "not a url")]
+    [InlineData("Name", "bio", null, "https://nodot")]
+    public void UpdateProfile_InvalidInput_Throws(string name, string bio, string? location, string? website)
+    {
+        var service = CreateService();
+        Assert.Throws<ChirpValidationException>(
+            () => service.UpdateProfile(DemoUserId, name, bio, location, website));
+    }
 }

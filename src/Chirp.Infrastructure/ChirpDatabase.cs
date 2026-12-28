@@ -39,24 +39,63 @@ public static class ChirpDatabase
             return value;
         }
 
-        var uri = new Uri(value);
-        var userInfo = uri.UserInfo.Split(':', 2);
+        // Parse manually instead of System.Uri: Render internal URLs
+        // (postgres://user:pass@dpg-xxxx-a/dbname) have no explicit port
+        // and a bare hostname, which Uri rejects with
+        // UriFormatException "Invalid port specified".
+        var rest = value[(value.IndexOf("://", StringComparison.Ordinal) + 3)..];
+
+        var query = string.Empty;
+        var queryIndex = rest.IndexOf('?');
+        if (queryIndex >= 0)
+        {
+            query = rest[(queryIndex + 1)..];
+            rest = rest[..queryIndex];
+        }
+
+        var database = string.Empty;
+        var pathIndex = rest.IndexOf('/');
+        if (pathIndex >= 0)
+        {
+            database = Uri.UnescapeDataString(rest[(pathIndex + 1)..]);
+            rest = rest[..pathIndex];
+        }
+
+        // Userinfo may itself contain '@' in an unescaped password, so
+        // split at the last '@'.
+        var userInfo = string.Empty;
+        var atIndex = rest.LastIndexOf('@');
+        if (atIndex >= 0)
+        {
+            userInfo = rest[..atIndex];
+            rest = rest[(atIndex + 1)..];
+        }
+
+        var host = rest;
+        var port = 5432;
+        var colonIndex = rest.LastIndexOf(':');
+        if (colonIndex >= 0 && int.TryParse(rest[(colonIndex + 1)..], out var parsedPort))
+        {
+            host = rest[..colonIndex];
+            port = parsedPort;
+        }
+
+        var credentials = userInfo.Split(':', 2);
         var builder = new NpgsqlConnectionStringBuilder
         {
-            Host = uri.Host,
-            Port = uri.Port > 0 ? uri.Port : 5432,
-            Database = Uri.UnescapeDataString(uri.AbsolutePath.TrimStart('/')),
-            Username = Uri.UnescapeDataString(userInfo[0]),
-            Password = userInfo.Length > 1
-                ? Uri.UnescapeDataString(userInfo[1])
+            Host = host,
+            Port = port,
+            Database = database,
+            Username = Uri.UnescapeDataString(credentials[0]),
+            Password = credentials.Length > 1
+                ? Uri.UnescapeDataString(credentials[1])
                 : string.Empty,
             // Neon and Render Postgres require TLS.
             SslMode = SslMode.Require,
         };
 
         // Preserve query parameters such as ?sslmode=require&channel_binding=require.
-        foreach (var pair in uri.Query.TrimStart('?')
-                     .Split('&', StringSplitOptions.RemoveEmptyEntries))
+        foreach (var pair in query.Split('&', StringSplitOptions.RemoveEmptyEntries))
         {
             var parts = pair.Split('=', 2);
             if (parts.Length == 2

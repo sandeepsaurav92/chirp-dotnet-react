@@ -7,6 +7,7 @@ public interface IUserService
     IReadOnlyList<UserSummaryDto> SearchUsers(string query, string currentUserId);
     IReadOnlyList<UserSummaryDto> GetSuggestions(string currentUserId);
     LoginUserDto UpdateAvatar(string currentUserId, string? avatarUrl);
+    LoginUserDto UpdateProfile(string currentUserId, string name, string bio, string? location, string? website);
 }
 
 public sealed class UserService : IUserService
@@ -122,6 +123,55 @@ public sealed class UserService : IUserService
             var user = _store.FindUserById(currentUserId)
                 ?? throw new ChirpNotFoundException("User not found.");
             user.AvatarUrl = avatarUrl;
+            _store.SaveChanges();
+            return DtoMapper.ToLoginUser(user);
+        }
+    }
+
+    /// <summary>Updates the authenticated user's name, bio, location and website.</summary>
+    public LoginUserDto UpdateProfile(
+        string currentUserId, string name, string bio, string? location, string? website)
+    {
+        name = (name ?? string.Empty).Trim();
+        bio = (bio ?? string.Empty).Trim();
+        location = string.IsNullOrWhiteSpace(location) ? null : location.Trim();
+        website = string.IsNullOrWhiteSpace(website) ? null : website.Trim();
+
+        if (name.Length is < 1 or > 100)
+        {
+            throw new ChirpValidationException("Name must be between 1 and 100 characters.");
+        }
+        if (bio.Length > 300)
+        {
+            throw new ChirpValidationException("Bio must be 300 characters or fewer.");
+        }
+        if (location is { Length: > 100 })
+        {
+            throw new ChirpValidationException("Location must be 100 characters or fewer.");
+        }
+        if (website is not null)
+        {
+            if (!website.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+                && !website.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            {
+                website = "https://" + website;
+            }
+            if (website.Length > 200
+                || !Uri.TryCreate(website, UriKind.Absolute, out var uri)
+                || uri.Host.Length == 0 || !uri.Host.Contains('.'))
+            {
+                throw new ChirpValidationException("Website must be a valid URL, for example https://example.com.");
+            }
+        }
+
+        lock (_store.SyncRoot)
+        {
+            var user = _store.FindUserById(currentUserId)
+                ?? throw new ChirpNotFoundException("User not found.");
+            user.Name = name;
+            user.Bio = bio;
+            user.Location = location;
+            user.Website = website;
             _store.SaveChanges();
             return DtoMapper.ToLoginUser(user);
         }

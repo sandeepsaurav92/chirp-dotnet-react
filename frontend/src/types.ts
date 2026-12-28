@@ -10,6 +10,8 @@ export interface Author {
 export interface User extends Author {
   email?: string;
   bio?: string;
+  location?: string | null;
+  website?: string | null;
   followers: number;
   following: number;
   followedByMe?: boolean;

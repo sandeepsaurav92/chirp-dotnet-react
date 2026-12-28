@@ -26,3 +26,6 @@ public sealed record PromoteModeratorRequest(string? Handle);
 
 /// <summary>Request body for POST /api/pages.</summary>
 public sealed record CreatePageRequest(string? Name, string? Handle, string? Category, string? Bio);
+
+/// <summary>Request body for PUT /api/users/me/profile.</summary>
+public sealed record UpdateProfileRequest(string? Name, string? Bio, string? Location, string? Website);

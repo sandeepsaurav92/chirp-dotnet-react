@@ -24,6 +24,15 @@ public sealed class UsersController : ApiControllerBase
         return Ok(new { user = profile.User, posts = profile.Posts });
     }
 
+    /// <summary>Updates the authenticated user's name, bio, location and website.</summary>
+    [HttpPut("me/profile")]
+    public IActionResult UpdateProfile([FromBody] UpdateProfileRequest request)
+    {
+        return Ok(_userService.UpdateProfile(
+            CurrentUserId, request.Name ?? string.Empty, request.Bio ?? string.Empty,
+            request.Location, request.Website));
+    }
+
     private const long MaxAvatarBytes = 2 * 1024 * 1024;
 
     /// <summary>

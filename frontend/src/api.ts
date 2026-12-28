@@ -117,6 +117,11 @@ export const api = {
     }
     return (await response.json()) as import('./types').User;
   },
+  updateProfile: (body: { name: string; bio: string; location: string; website: string }) =>
+    request<import('./types').User>('/api/users/me/profile', {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    }),
   removeAvatar: () =>
     request<import('./types').User>('/api/users/me/avatar', { method: 'DELETE' }),
   follow: (handle: string) =>

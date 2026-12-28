@@ -76,6 +76,9 @@ export default function App() {
   const [avatarBusy, setAvatarBusy] = useState(false);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const avatarInputRef = useRef<HTMLInputElement>(null);
+  const [editProfileOpen, setEditProfileOpen] = useState(false);
+  const [profileForm, setProfileForm] = useState({ name: '', bio: '', location: '', website: '' });
+  const [profileSaving, setProfileSaving] = useState(false);
 
   const [replyTarget, setReplyTarget] = useState<Post | null>(null);
   const [expandedReplies, setExpandedReplies] = useState<Record<string, Post[]>>({});
@@ -484,6 +487,42 @@ export default function App() {
       setAvatarBusy(false);
     }
   }, [applyAvatar, reportError]);
+
+  const openEditProfile = useCallback(() => {
+    setProfileForm({
+      name: me?.name ?? '',
+      bio: me?.bio ?? '',
+      location: me?.location ?? '',
+      website: me?.website ?? '',
+    });
+    setEditProfileOpen(true);
+  }, [me]);
+
+  const saveProfile = useCallback(async () => {
+    setProfileSaving(true);
+    setError(null);
+    try {
+      const updated = await api.updateProfile(profileForm);
+      setMe((prev) => {
+        if (!prev) return prev;
+        const next = { ...prev, ...updated };
+        localStorage.setItem(USER_KEY, JSON.stringify(next));
+        return next;
+      });
+      setProfileUser((u) => (u && u.handle === updated.handle ? { ...u, ...updated } : u));
+      const patchPost = (post: Post): Post =>
+        post.author.handle === updated.handle
+          ? { ...post, author: { ...post.author, name: updated.name } }
+          : post;
+      setTimeline((list) => list.map(patchPost));
+      setProfilePosts((list) => list.map(patchPost));
+      setEditProfileOpen(false);
+    } catch (err) {
+      reportError(err);
+    } finally {
+      setProfileSaving(false);
+    }
+  }, [profileForm, reportError]);
 
 
   if (!me) {
@@ -1097,6 +1136,12 @@ export default function App() {
                       />
                       <button
                         className="btn-signout btn-signout-profile"
+                        onClick={openEditProfile}
+                      >
+                        Edit profile
+                      </button>
+                      <button
+                        className="btn-signout btn-signout-profile"
                         disabled={avatarBusy}
                         onClick={() => avatarInputRef.current?.click()}
                       >
@@ -1123,6 +1168,16 @@ export default function App() {
                   </h2>
                   <div className="muted">@{profileUser.handle}</div>
                   {profileUser.bio && <p className="profile-bio">{profileUser.bio}</p>}
+                  {(profileUser.location || profileUser.website) && (
+                    <div className="muted profile-meta">
+                      {profileUser.location && <span>📍 {profileUser.location}</span>}
+                      {profileUser.website && (
+                        <a href={profileUser.website} target="_blank" rel="noreferrer">
+                          🔗 {profileUser.website.replace(/^https?:\/\//, '')}
+                        </a>
+                      )}
+                    </div>
+                  )}
                   {profileUser.joinedAt && (
                     <div className="muted">
                       Joined {new Date(profileUser.joinedAt).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
@@ -1185,6 +1240,42 @@ export default function App() {
           </p>
         </div>
       </aside>
+
+      {/* ---------- edit profile modal ---------- */}
+      {editProfileOpen && (
+        <div className="modal-backdrop" onClick={() => setEditProfileOpen(false)}>
+          <div className="modal" role="dialog" aria-modal="true" aria-label="Edit profile" onClick={(e) => e.stopPropagation()}>
+            <button className="modal-close" aria-label="Close" onClick={() => setEditProfileOpen(false)}>×</button>
+            <h2 className="section-title">Edit profile</h2>
+            <div className="entity-form">
+              <label>
+                Name
+                <input maxLength={100} value={profileForm.name}
+                  onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })} />
+              </label>
+              <label>
+                Bio
+                <textarea maxLength={300} rows={3} value={profileForm.bio}
+                  onChange={(e) => setProfileForm({ ...profileForm, bio: e.target.value })} />
+              </label>
+              <label>
+                Location
+                <input maxLength={100} placeholder="City, Country" value={profileForm.location}
+                  onChange={(e) => setProfileForm({ ...profileForm, location: e.target.value })} />
+              </label>
+              <label>
+                Website
+                <input maxLength={200} placeholder="https://example.com" value={profileForm.website}
+                  onChange={(e) => setProfileForm({ ...profileForm, website: e.target.value })} />
+              </label>
+              <button className="btn-post" disabled={profileSaving || !profileForm.name.trim()}
+                onClick={() => void saveProfile()}>
+                {profileSaving ? 'Saving...' : 'Save'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ---------- reply modal ---------- */}
       {replyTarget && (

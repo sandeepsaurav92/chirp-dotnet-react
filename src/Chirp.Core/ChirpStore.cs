@@ -137,6 +137,8 @@ public sealed class InMemoryChirpStore : IChirpStore
                 Id = "user-1", Name = "Sandeep Saurav", Handle = "sandeepsaurav92",
                 Email = "demo@chirp.io", PasswordHash = demoPasswordHash, AvatarColor = "#1d9bf0",
                 AvatarUrl = "https://sandeepsaurav92.github.io/chirp-dotnet-react/sandeep-avatar.jpg",
+                Location = "Bengaluru, India",
+                Website = "https://sandeepsaurav92.github.io/",
                 Bio = "Senior .NET developer building in public. C#, ASP.NET Core, Azure, React. Learning Docker and Kubernetes one post at a time.",
                 Verified = true, JoinedAt = new DateTimeOffset(2021, 3, 14, 0, 0, 0, TimeSpan.Zero),
                 Followers = 1284, Following = 342,

@@ -72,14 +72,6 @@ public sealed class EfChirpStore : IChirpStore
         else
         {
             Load(db);
-            // Backfill the demo user's profile photo on databases seeded
-            // before it existed.
-            var demo = _users.FirstOrDefault(u => u.Handle == "sandeepsaurav92");
-            if (demo is not null && string.IsNullOrEmpty(demo.AvatarUrl))
-            {
-                demo.AvatarUrl = "https://sandeepsaurav92.github.io/chirp-dotnet-react/sandeep-avatar.jpg";
-                SaveChanges();
-            }
             log?.Invoke(
                 $"Chirp database loaded: {_users.Count} users, {_posts.Count} posts, " +
                 $"{_communities.Count} communities, {_pages.Count} pages.");
@@ -199,6 +191,8 @@ public sealed class EfChirpStore : IChirpStore
             AvatarColor = row.AvatarColor,
             AvatarUrl = row.AvatarUrl,
             Bio = row.Bio,
+            Location = row.Location,
+            Website = row.Website,
             Verified = row.Verified,
             JoinedAt = row.JoinedAt,
             Followers = row.Followers,
@@ -342,6 +336,8 @@ public sealed class EfChirpStore : IChirpStore
                     PasswordHash = user.PasswordHash,
                     AvatarColor = user.AvatarColor,
                     Bio = user.Bio,
+                    Location = user.Location,
+                    Website = user.Website,
                 };
                 db.Users.Add(row);
             }
@@ -353,6 +349,8 @@ public sealed class EfChirpStore : IChirpStore
             row.AvatarColor = user.AvatarColor;
             row.AvatarUrl = user.AvatarUrl;
             row.Bio = user.Bio;
+            row.Location = user.Location;
+            row.Website = user.Website;
             row.Verified = user.Verified;
             row.JoinedAt = user.JoinedAt;
             row.Followers = user.Followers;
